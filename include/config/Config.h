@@ -183,9 +183,7 @@ static_assert(REAR_STOP_ENTER_CM  < REAR_SLOW_ENTER_CM,  "STOP must be closer th
 
 /* ============ ULTRASONIC ============ */
 /* Max range (cm) to wait for an echo. Lower = faster loop times, but less range. */
-constexpr uint16_t ULTRASONIC_MAX_DIST_CM = 90;  
-/* Readings above this (cm) are discarded as noise/ghosts. */
-constexpr uint16_t ULTRASONIC_INVALID_CM  = 400; 
+constexpr uint16_t ULTRASONIC_MAX_DIST_CM = 90;
 
 /* EMA Filtering: Lower alpha = smoother but slower to react. 
    Higher alpha = faster response but noisier. (Recommended: 0.3 - 0.5) */
