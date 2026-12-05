@@ -38,7 +38,6 @@
 
 /* ============ CORE ============ */
 #include <Wire.h>
-#include <Arduino.h>
 
 /* =============== INTERNAL STATE =============== */
 /* ============ STATIC VARS ============ */
