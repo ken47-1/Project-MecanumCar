@@ -37,6 +37,7 @@ Single-character, no prefix.
 | `C` | Backward-right |
 | `J` | Spin left (CCW) |
 | `L` | Spin right (CW) |
+| `X` | Ramp-down / Soft stop |
 
 Multiple keys combine. The parser accumulates every command in one cycle. Holding `W` and `A` together produces the same result as `Q`.
 
@@ -58,7 +59,6 @@ Multiple keys combine. The parser accumulates every command in one cycle. Holdin
 
 | Command | Action |
 |---|---|
-| `X` | Soft stop (non-latching) |
 | `!` | Emergency stop (latching fault) |
 | `?` | Reset fault |
 | `1` | Autonomous mode ON |
@@ -88,13 +88,13 @@ Log commands feed the watchdog.
 | `*V[value]V*` | Filtered battery voltage — e.g., `*V7.72V*` |
 | `*M[value]V*` | Minimum battery voltage (with decay) — e.g., `*M7.70V*` |
 
-Speed frames re-emit on change. When the value is stable, `*G` and `*%` re-send every `SPEED_FEEDBACK_INTERVAL_MS` (default 2000ms). A reconnecting app recovers the current speed and step mode without waiting for a change.
+Speed frames re-emit on change. When the value is stable, `*G` and `*%` re-send every `SPEED_FEEDBACK_INTERVAL_MS` (default 2000 ms). A reconnecting app recovers the current speed and step mode without waiting for a change.
 
 ### Battery Voltage
 
 - **Filtered (`*V`)** — EMA‑smoothed current voltage (alpha = 0.1)
 - **Minimum (`*M`)** — Lowest voltage seen since boot, with slow decay (0.01V/s)
-- Both are sent every `BATTERY_REPORT_INTERVAL_MS` (default 2000ms)
+- Both are sent every `BATTERY_REPORT_INTERVAL_MS` (default 2000 ms)
 
 ### Log Output
 
@@ -104,12 +104,11 @@ Debug and Info lines are rate-limited. Warn and Error print immediately and neve
 
 ## Notes
 
-- All commands are ASCII
+- All commands are ASCII.
+- The parser caps at 64 chars per call.
 - Emergency stop overrides all motion and latches until reset with `?`
-- Soft stop (`X`) does not latch — also feeds watchdog
 - Any valid command feeds watchdog and prevents INPUT_LOSS
 - On input loss, motors stop within `INPUT_WATCHDOG_TIMEOUT_MS` (default 150 ms). The ramp curve does not finish.
-- The app sends `X` at idle as a heartbeat. The parser caps at 64 chars per call.
 - Front sensor polling suspends while the servo is off-axis and during a sweep.
 - Watchdog asserts input loss if no valid command arrives within `INPUT_WATCHDOG_TIMEOUT_MS` (default 150 ms).
 - Autonomous mode ON (`1`) and OFF (`0`) are stateless.

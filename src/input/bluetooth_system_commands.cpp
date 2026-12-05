@@ -120,10 +120,6 @@ bool handle_char(char c, InputWatchdog& watchdog) {
             watchdog.feed();
             return true;
 
-        case 'X':
-            watchdog.feed();
-            return true;
-
         /* ============ ARC TURN TOGGLE ============ */
         case 'T':
             arc_turn_speed_dependent_flag = !arc_turn_speed_dependent_flag;

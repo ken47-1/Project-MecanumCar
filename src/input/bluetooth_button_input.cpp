@@ -35,6 +35,9 @@ bool handle_char(char c, MotionCommand& out) {
         case 'J': out.rotate  -= 1.0f; break;
         case 'L': out.rotate  += 1.0f; break;
 
+        // Request ramp-down to zero (NOT immediate coast)
+        case 'X': out = MotionCommand{0.0f, 0.0f, 0.0f}; break;
+
         default: return false;
     }
     return true;

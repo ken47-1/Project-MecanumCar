@@ -32,7 +32,6 @@ void handle(InputWatchdog& watchdog) {
     MotionCommand cmd = {0.0f, 0.0f, 0.0f};
     bool valid_input    = false;
     bool motion_applied = false;
-    bool explicit_stop  = false;
 
     /* --- Parsing Loop --- */
     uint8_t drained = 0;
@@ -45,10 +44,6 @@ void handle(InputWatchdog& watchdog) {
         if (BluetoothSystemCommands::handle_char(c, watchdog)) {
             if (c == '!') {
                 return;
-            }
-            
-            if (c == 'X') {
-                explicit_stop = true;
             }
 
             valid_input = true;
@@ -86,13 +81,8 @@ void handle(InputWatchdog& watchdog) {
     /* --- Execution --- */
     if (!ModeManager::is_autonomous()) {
 
-        /* --- Priority 1: Explicit Stop --- */
-        if (explicit_stop) {
-            MotorControl::apply_command({0.0f, 0.0f, 0.0f});
-            return;
-        }
-        /* --- Priority 2: Direct Manual Control --- */
-        else if (motion_applied) {
+        /* --- Priority 1: Direct Manual Control --- */
+        if (motion_applied) {
             DirectionalScan::update(cmd);
             MotorControl::apply_command(cmd);
         }

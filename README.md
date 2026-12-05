@@ -4,6 +4,8 @@
 
 Bluetooth-controlled Mecanum wheel robot with autonomous obstacle avoidance. The robot uses an Arduino Uno and an Adafruit Motor Shield V2. The firmware uses modular C++ on the Arduino Framework. It includes dual HC-SR04 ultrasonic sensors with a servo turret and a real-time safety subsystem.
 
+**Configuration:** Hardware support, feature availability, operating parameters, and drive behavior are extensively configurable through compile-time settings. Most hardware modules and software features can be independently enabled or disabled.
+
 ## Hardware
 
 - **MCU:** Arduino Uno R3 (ATmega328P) or Uno R4 (Minima/WiFi).
@@ -13,7 +15,7 @@ Bluetooth-controlled Mecanum wheel robot with autonomous obstacle avoidance. The
 - **Servo:** Micro servo (SG90 or compatible).
 - **Bluetooth:** HC-05 or HC-06 (9600 baud).
 - **Power:** 2x 18650 lithium cells in series.
-- **Chassis:** Clear acrylic frame.
+- **Chassis:** Clear acrylic frame(s) depending on configuration.
 
 ### Bluetooth Module Support
 
@@ -73,21 +75,25 @@ Connect Bluetooth to pins D0 (RX) and D1 (TX).
 
 1. Open phone Bluetooth settings.
 2. Pair with HC-05 or HC-06 (PIN is usually 1234 or 0000).
-3. Install the Bluetooth Electronics app on Android.
-4. Load the custom panel from `archive/Bluetooth Electronics Panels/`.
+3. Install the Bluetooth Electronics app on Android from the [official website](https://www.keuwl.com/apps/bluetoothelectronics/) OR [use the APK in `archive/`](archive/Bluetooth_Electronics-1.70.apk).
+4. Load the [custom BE panel](archive/MecanumCar_Controller.kwl) in [`archive/`](archive/).
 
 ### 4. Drive
 
-- **Manual Mode (`0`):** Use the d-pad to move. Use the speed slider to control speed.
+- **Manual Mode (`0`):** Use the left D-pad to move/strafe. Use the right D-pad to move/spin. Use the speed step (green, yellow, red) to change speed step in fine, normal, and rough respectively.
 - **Autonomous Mode (`1`):** The robot navigates obstacles automatically.
 
-## Configuration
+Note: Autonomous mode is not compiled by default. set `ENABLE_AUTONOMOUS_MODE` to `1` in [`include/config/Config.h`](include/config/Config.h).
 
-Settings are split across three files in `include/config/`.
+## Configuration & Customization
 
-- `HardwareConfig.h`: Physical hardware presence.
-- `Config.h`: Software behavior.
-- `LogConfig.h`: Compile-time log gate.
+Settings are centralized in [`include/config/`](include/config/):
+
+- [`HardwareConfig.h`](include/config/HardwareConfig.h): Hardware presence, pin assignments, and hardware-specific options.
+- [`Config.h`](include/config/Config.h): Software features, behavior, thresholds, timings, and operating parameters.
+- [`LogConfig.h`](include/config/LogConfig.h): Compile-time logging configuration.
+
+Most project behavior can be customized without modifying module implementations.
 
 ### Features
 
@@ -133,33 +139,7 @@ Settings are split across three files in `include/config/`.
 
 ## Controls
 
-### Movement
-
-- `W/S`: Forward / Backward.
-- `A/D`: Strafe left / right.
-- `Q/E/Z/C`: Diagonals.
-- `J/L`: Rotate CCW / CW.
-- `X`: Stop / Heartbeat.
-
-### Speed
-
-- `%+` / `%-`: Increase / Decrease speed.
-- `%R`: Rough (10% steps).
-- `%N`: Normal (5% steps).
-- `%F`: Fine (1% steps).
-
-### System
-
-- `!`: Emergency stop (latches).
-- `?`: Reset / clear E-stop and SENSOR_FAIL.
-- `0`: Manual mode.
-- `1`: Autonomous mode.
-- `T`: Arc turn toggle.
-- `P`: Toggle closed-loop PID.
-- `G` + letter: Toggle log channel.
-- `G` + `G`: Dump full mask.
-- `G` + `+` / `G` + `-`: All channels on / off.
-- `G` + `L` + letter: Toggle log level.
+All commands (including feedback) are documented in [`docs/Control_Protocol.md`](docs/Control_Protocol.md).
 
 ## Safety Features
 
@@ -230,18 +210,6 @@ Settings are split across three files in `include/config/`.
 
 **R4 serial monitor is blank**
 - The R4 USB CDC port requires the host to connect. Press the reset button on the board while the monitor is open.
-
-## Performance
-
-| Metric | Value |
-|---|---|
-| Command latency | <10 ms |
-| Motor response | <50 ms |
-| Ultrasonic sampling | ~50 ms per sensor |
-| Servo sweep | ~1.2 seconds |
-| Speed ramp | 400 ms accel, 200 ms decel |
-| Watchdog timeout | 150 ms |
-| Max speed | ~1.5 m/s |
 
 ## For Developers
 

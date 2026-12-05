@@ -31,7 +31,7 @@ This firmware rebuilds the kit from the ground up.
 - **Sensor filtering:** Exponential moving average (EMA) and hysteresis for stable readings.
 - **Motor ramping:** Smooth acceleration and deceleration (400 ms up, 200 ms down).
 - **Dual-board support:** Works on Arduino Uno R3 and R4 Minima/WiFi.
-- **Fully configurable:** All settings are in `Config.h`, `HardwareConfig.h`, and `LogConfig.h`.
+- **Extensively configurable:** Hardware options, software features, operating parameters, and logging are configurable through `Config.h`, `HardwareConfig.h`, and `LogConfig.h`.
 - **Real feedback:** Speed gauge, step mode, and debug output.
 
 ## Firmware Architecture
@@ -188,31 +188,7 @@ flowchart TD
 
 ### Command Format
 
-Single-character ASCII commands. Commands can be sent one at a time or batched.
-
-**Movement**
-- `W`, `S`, `A`, `D`: Forward, Backward, Strafe Left, Strafe Right.
-- `Q`, `E`, `Z`, `C`: Diagonals.
-- `J`, `L`: Spin left (CCW), Spin right (CW).
-- `X`: Soft stop (non-latching). Also used as idle heartbeat.
-
-**Speed Control**
-- `%+`, `%-`: Increase or decrease speed.
-- `%R`, `%N`, `%F`: Rough (10%), Normal (5%), Fine (1%) step modes.
-
-**System**
-- `!`: Emergency stop (latching).
-- `?`: Reset / clear emergency stop and SENSOR_FAIL.
-- `1`, `0`: Autonomous mode ON/OFF.
-- `T`: Toggle arc turn mode.
-- `P`: Toggle closed-loop PID.
-
-### Feedback (Robot -> App)
-
-- `*G[value]*`: Speed gauge (0 to 1000).
-- `*%[mode]*`: Step mode (Fine, Normal, Rough).
-- `*V[value]V*`: Filtered battery voltage.
-- `*M[value]V*`: Minimum battery voltage.
+Single-character ASCII commands. Commands can be sent one at a time or batched. All commands (including feedback) are documented in [`docs/Control_Protocol.md`](docs/Control_Protocol.md).
 
 ### Watchdog Behavior
 

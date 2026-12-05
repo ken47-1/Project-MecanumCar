@@ -87,7 +87,7 @@ void init(MotorHardware& hw) {
     Comms::system.println(F("MotorControl INIT"));
 }
 
-void hard_stop() {
+void immediate_coast() {
     MotorRamp::reset();
     MotorPID::reset();
     drive_one_motor(motor_fl, 0.0f);
@@ -100,10 +100,6 @@ void hard_stop() {
 
 /* ------ INPUT ------ */
 void apply_command(const MotionCommand& cmd) {
-    if (cmd.forward == 0.0f && cmd.strafe == 0.0f && cmd.rotate == 0.0f) {
-        hard_stop();
-        return;
-    }    
 
     motors_stopped = false;
     
@@ -129,11 +125,6 @@ void apply_command(const MotionCommand& cmd) {
 }
 
 void apply_command_instant(const MotionCommand& cmd) {
-    if (cmd.forward == 0.0f && cmd.strafe == 0.0f && cmd.rotate == 0.0f) {
-        hard_stop();
-        return;
-    }
-
     motors_stopped = false;
 
     /* --- SAFETY POLICY --- */
@@ -186,7 +177,7 @@ void update() {
         tgt.fr == 0.0f && fabs(cur.fr) < MOTOR_STOP_THRESHOLD &&
         tgt.rl == 0.0f && fabs(cur.rl) < MOTOR_STOP_THRESHOLD &&
         tgt.rr == 0.0f && fabs(cur.rr) < MOTOR_STOP_THRESHOLD) {
-        hard_stop();
+        immediate_coast();
         return;
     }
 
@@ -195,7 +186,7 @@ void update() {
     if (safety == SAFETY_EMERGENCY_STOP ||
         safety == SAFETY_INPUT_LOSS ||
         safety == SAFETY_CONNECTION_LOSS) {
-        hard_stop();
+        immediate_coast();
         return;
     }
 

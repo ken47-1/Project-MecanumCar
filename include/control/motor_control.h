@@ -12,7 +12,7 @@
 /* =============== API =============== */
 namespace MotorControl {
     void init(MotorHardware& hw);
-    void hard_stop();
+    void immediate_coast();
     void apply_command(const MotionCommand& cmd);
     void apply_command_instant(const MotionCommand& cmd);
     void update();
