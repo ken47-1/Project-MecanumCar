@@ -3,7 +3,7 @@
 
 /* =============== INCLUDES =============== */
 /* ============ THIRD-PARTY ============ */
-#include <Adafruit_MotorShield.h>
+#include <Adafruit_MotorShield_ShortBrake.h>
 
 /* =============== TYPES =============== */
 /* ============ ENUMS ============ */
@@ -22,7 +22,7 @@ public:
     void release_all();
 
 private:
-    Adafruit_MotorShield _shield;
+    Adafruit_MotorShield_ShortBrake _shield;
     Adafruit_DCMotor* _fl = nullptr;
     Adafruit_DCMotor* _fr = nullptr;
     Adafruit_DCMotor* _rl = nullptr;

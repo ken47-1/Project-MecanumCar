@@ -13,6 +13,7 @@
 namespace MotorControl {
     void init(MotorHardware& hw);
     void immediate_coast();
+    void immediate_brake();
     void apply_command(const MotionCommand& cmd);
     void apply_command_instant(const MotionCommand& cmd);
     void update();

@@ -79,7 +79,7 @@ void trigger(SystemFaultReason reason) {
     Comms::print.println(F("===================="));
 
     /* Immediate hardware halt */
-    MotorControl::immediate_coast();
+    MotorControl::immediate_brake();
     SafetyManager::refresh();
 }
 

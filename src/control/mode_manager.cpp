@@ -42,7 +42,7 @@ void set(DriveMode mode) {
 
     current_mode = mode;
 
-    MotorControl::immediate_coast();
+    MotorControl::immediate_brake();
 
     if (mode == DriveMode::AUTONOMOUS) {
         AutonomousController::reset();

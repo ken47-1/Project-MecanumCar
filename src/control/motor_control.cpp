@@ -47,16 +47,22 @@ static inline uint16_t float_to_pwm(float v) {
     return (uint16_t)(fabsf(v) * PWM_MAX + 0.5f);
 }
 
-static void drive_one_motor(Adafruit_DCMotor* m, float value) {
+static void drive_one_motor(Adafruit_DCMotor* m, float value, bool brake) {
     if (!m) {
         return;
     }
 
-    if (value > 0.0f)       m->run(FORWARD);
-    else if (value < 0.0f)  m->run(BACKWARD);
-    else {
+    if (value > 0.0f) {
+        m->run(FORWARD);
+    } else if (value < 0.0f) {
+        m->run(BACKWARD);
+    } else if (brake) {
+        m->run(BRAKE);
+        m->setSpeed(255);
+        return;
+    } else {
         m->run(RELEASE);
-        m->setSpeedFine(0);
+        m->setSpeed(0);
         return;
     }
 
@@ -90,10 +96,21 @@ void init(MotorHardware& hw) {
 void immediate_coast() {
     MotorRamp::reset();
     MotorPID::reset();
-    drive_one_motor(motor_fl, 0.0f);
-    drive_one_motor(motor_fr, 0.0f);
-    drive_one_motor(motor_rl, 0.0f);
-    drive_one_motor(motor_rr, 0.0f);
+    drive_one_motor(motor_fl, 0.0f, false);
+    drive_one_motor(motor_fr, 0.0f, false);
+    drive_one_motor(motor_rl, 0.0f, false);
+    drive_one_motor(motor_rr, 0.0f, false);
+
+    motors_stopped = true;
+}
+
+void immediate_brake() {
+    MotorRamp::reset();
+    MotorPID::reset();
+    drive_one_motor(motor_fl, 0.0f, true);
+    drive_one_motor(motor_fr, 0.0f, true);
+    drive_one_motor(motor_rl, 0.0f, true);
+    drive_one_motor(motor_rr, 0.0f, true);
 
     motors_stopped = true;
 }
@@ -152,15 +169,15 @@ void apply_command_instant(const MotionCommand& cmd) {
         Encoder::set_direction(3, sign_i8(rr));
 
         MotorSet out = MotorPID::apply({fl, fr, rl, rr});
-        drive_one_motor(motor_fl, out.fl);
-        drive_one_motor(motor_fr, out.fr);
-        drive_one_motor(motor_rl, out.rl);
-        drive_one_motor(motor_rr, out.rr);
+        drive_one_motor(motor_fl, out.fl, false);
+        drive_one_motor(motor_fr, out.fr, false);
+        drive_one_motor(motor_rl, out.rl, false);
+        drive_one_motor(motor_rr, out.rr, false);
     #else
-        drive_one_motor(motor_fl, fl);
-        drive_one_motor(motor_fr, fr);
-        drive_one_motor(motor_rl, rl);
-        drive_one_motor(motor_rr, rr);
+        drive_one_motor(motor_fl, fl, false);
+        drive_one_motor(motor_fr, fr, false);
+        drive_one_motor(motor_rl, rl, false);
+        drive_one_motor(motor_rr, rr, false);
     #endif
 }
 
@@ -173,19 +190,19 @@ void update() {
     MotorSet cur = MotorRamp::current();
     MotorSet tgt = MotorRamp::target();
 
-    if (tgt.fl == 0.0f && fabs(cur.fl) < MOTOR_STOP_THRESHOLD &&
-        tgt.fr == 0.0f && fabs(cur.fr) < MOTOR_STOP_THRESHOLD &&
-        tgt.rl == 0.0f && fabs(cur.rl) < MOTOR_STOP_THRESHOLD &&
-        tgt.rr == 0.0f && fabs(cur.rr) < MOTOR_STOP_THRESHOLD) {
-        immediate_coast();
-        return;
-    }
-
     // HARD STOP on emergency or input loss
     SafetyState safety = SafetyManager::get_state();
     if (safety == SAFETY_EMERGENCY_STOP ||
         safety == SAFETY_INPUT_LOSS ||
         safety == SAFETY_CONNECTION_LOSS) {
+        immediate_brake();
+        return;
+    }
+
+    if (tgt.fl == 0.0f && fabs(cur.fl) < MOTOR_STOP_THRESHOLD &&
+        tgt.fr == 0.0f && fabs(cur.fr) < MOTOR_STOP_THRESHOLD &&
+        tgt.rl == 0.0f && fabs(cur.rl) < MOTOR_STOP_THRESHOLD &&
+        tgt.rr == 0.0f && fabs(cur.rr) < MOTOR_STOP_THRESHOLD) {
         immediate_coast();
         return;
     }
@@ -198,15 +215,15 @@ void update() {
 
         MotorSet out = MotorPID::apply(cur);
 
-        drive_one_motor(motor_fl, out.fl);
-        drive_one_motor(motor_fr, out.fr);
-        drive_one_motor(motor_rl, out.rl);
-        drive_one_motor(motor_rr, out.rr);
+        drive_one_motor(motor_fl, out.fl, false);
+        drive_one_motor(motor_fr, out.fr, false);
+        drive_one_motor(motor_rl, out.rl, false);
+        drive_one_motor(motor_rr, out.rr, false);
     #else
-        drive_one_motor(motor_fl, cur.fl);
-        drive_one_motor(motor_fr, cur.fr);
-        drive_one_motor(motor_rl, cur.rl);
-        drive_one_motor(motor_rr, cur.rr);
+        drive_one_motor(motor_fl, cur.fl, false);
+        drive_one_motor(motor_fr, cur.fr, false);
+        drive_one_motor(motor_rl, cur.rl, false);
+        drive_one_motor(motor_rr, cur.rr, false);
     #endif
 
     #if ENABLE_ENCODERS

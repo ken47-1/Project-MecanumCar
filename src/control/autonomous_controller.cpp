@@ -162,7 +162,7 @@ void update(InputWatchdog& watchdog) {
 
     /* --- Global Safety Check --- */
     if (SafetyManager::get_state() == SAFETY_EMERGENCY_STOP) {
-        MotorControl::immediate_coast();
+        MotorControl::immediate_brake();
         return;
     }
 
@@ -175,7 +175,7 @@ void update(InputWatchdog& watchdog) {
         /* ------ MOVING ------ */
         case AutoState::MOVING: {
             if (ObstacleDetection::get_front().in_stop_zone) {
-                MotorControl::immediate_coast();
+                MotorControl::immediate_brake();
                 DirectionalScan::start_sweep();
                 enter(AutoState::SCANNING);
             } else {
@@ -220,7 +220,7 @@ void update(InputWatchdog& watchdog) {
             /* --- Sweep Timeout Safety --- */
             else if (millis() - timer_ms > AUTO_SWEEP_TIMEOUT_MS) {
                 SystemFault::trigger(SystemFaultReason::SENSOR_FAIL);
-                MotorControl::immediate_coast();
+                MotorControl::immediate_brake();
                 enter(AutoState::STUCK);
             }
             break;
@@ -239,7 +239,7 @@ void update(InputWatchdog& watchdog) {
             #endif
 
             if (spin_done) {
-                MotorControl::immediate_coast();
+                MotorControl::immediate_brake();
                 enter(AutoState::MOVING);
             } else {
                 // Spin at a capped speed to reduce kinetic energy
@@ -259,7 +259,7 @@ void update(InputWatchdog& watchdog) {
             #endif
             
             if (millis() - timer_ms >= AUTO_BACKUP_MS || rear_blocked) {
-                MotorControl::immediate_coast();
+                MotorControl::immediate_brake();
                 DirectionalScan::start_sweep();
                 enter(AutoState::SCANNING);
             } else {
@@ -271,7 +271,7 @@ void update(InputWatchdog& watchdog) {
 
         /* ------ STUCK ------ */
         case AutoState::STUCK: {
-            MotorControl::immediate_coast();
+            MotorControl::immediate_brake();
 
             if (stuck_retries >= STUCK_MAX_RETRIES) {
                 break;  // Give up. Wait for user intervention.
