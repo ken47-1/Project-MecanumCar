@@ -9,7 +9,6 @@
 /* ============ PROJECT ============ */
 
 /* ========= COMMS ========= */
-#include "comms/comms.h"
 #include "log/log.h"
 
 /* ========= CONTROL ========= */

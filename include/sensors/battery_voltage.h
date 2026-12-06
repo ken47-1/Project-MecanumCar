@@ -6,9 +6,6 @@
 /* ============ CONFIG ============ */
 #include "config/Config.h"
 
-/* ============ CORE ============ */
-#include <stdint.h>
-
 #if ENABLE_BATTERY_MONITOR
 
 /* =============== API =============== */

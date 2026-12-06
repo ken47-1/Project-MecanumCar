@@ -11,11 +11,13 @@
 #include "comms/comms.h"
 
 /* ========= SAFETY ========= */
+#if BOARD_UNO_R4
 #include "safety/system_fault.h"
+#endif
 
 /* ============ THIRD-PARTY ============ */
 #ifdef BOARD_UNO_R4
-    #include "AGTimerR4.h"
+#include "AGTimerR4.h"
 #endif
 
 /* ============ CORE ============ */
