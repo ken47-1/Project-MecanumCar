@@ -52,7 +52,9 @@ static AutoState     state          = AutoState::MOVING;
 static float         spin_direction = 0.0f; // -1.0 Left, 1.0 Right
 static float         last_spin_dir  = 0.0f;
 static int32_t       target_ticks   = 0;
+#if ENABLE_ENCODERS
 static int32_t       start_ticks    = 0;
+#endif
 static uint16_t      spin_limit_ms  = 0;
 static unsigned long timer_ms       = 0;
 static uint8_t       stuck_retries  = 0;
