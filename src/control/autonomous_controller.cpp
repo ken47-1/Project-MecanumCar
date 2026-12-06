@@ -76,7 +76,7 @@ static void enter(AutoState next) {
 
 /* Direct spin command. Bypasses MotorRamp so the burst duration equals actual rotation time. */
 static void spin_direct(float direction, float magnitude) {
-    MotorControl::apply_command_instant({0.0f, 0.0f, magnitude * direction});
+    MotorControl::apply_command_instant({0.0f, 0.0f, magnitude * direction, StopMode::NONE});
 }
 
 /* --- Search all swept directions for the absolute widest path --- */
@@ -179,7 +179,7 @@ void update(InputWatchdog& watchdog) {
                 DirectionalScan::start_sweep();
                 enter(AutoState::SCANNING);
             } else {
-                MotorControl::apply_command({ speed, 0.0f, 0.0f });
+                MotorControl::apply_command({speed, 0.0f, 0.0f, StopMode::NONE});
             }
             break;
         }
@@ -264,7 +264,7 @@ void update(InputWatchdog& watchdog) {
                 enter(AutoState::SCANNING);
             } else {
                 constexpr float rev = (float)AUTO_REVERSE_SPEED / 1000.0f;
-                MotorControl::apply_command({ -rev, 0.0f, 0.0f });
+                MotorControl::apply_command({-rev, 0.0f, 0.0f, StopMode::NONE});
             }
             break;
         }

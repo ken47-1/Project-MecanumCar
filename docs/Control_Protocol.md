@@ -38,6 +38,7 @@ Single-character, no prefix.
 | `J` | Spin left (CCW) |
 | `L` | Spin right (CW) |
 | `X` | Ramp-down / Soft stop |
+| `B` | Short-brake / Hard stop |
 
 Multiple keys combine. The parser accumulates every command in one cycle. Holding `W` and `A` together produces the same result as `Q`.
 

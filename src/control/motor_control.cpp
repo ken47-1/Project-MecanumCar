@@ -117,9 +117,23 @@ void immediate_brake() {
 
 /* ------ INPUT ------ */
 void apply_command(const MotionCommand& cmd) {
-
     motors_stopped = false;
-    
+
+    /* --- STOP MODES --- */
+    switch (cmd.stopMode) {
+        case StopMode::SHORT_BRAKE:
+        immediate_brake();
+        return;
+
+        case StopMode::RAMP_DOWN:
+        MotorRamp::set_target({0.0f, 0.0f, 0.0f, 0.0f});
+        return;
+
+        case StopMode::NONE:
+        // Passthrough
+        break;
+    }
+
     /* --- SAFETY POLICY --- */
     // All safety checks, obstacle avoidance, and authority scaling in one place
     MotionCommand safe_cmd = MotionPolicy::apply_safety(cmd);
@@ -143,6 +157,21 @@ void apply_command(const MotionCommand& cmd) {
 
 void apply_command_instant(const MotionCommand& cmd) {
     motors_stopped = false;
+
+    /* --- STOP MODES --- */
+    switch (cmd.stopMode) {
+        case StopMode::SHORT_BRAKE:
+        immediate_brake();
+        return;
+
+        case StopMode::RAMP_DOWN:
+        MotorRamp::set_target({0.0f, 0.0f, 0.0f, 0.0f});
+        return;
+
+        case StopMode::NONE:
+        // Passthrough
+        break;
+    }
 
     /* --- SAFETY POLICY --- */
     MotionCommand safe_cmd = MotionPolicy::apply_safety(cmd);

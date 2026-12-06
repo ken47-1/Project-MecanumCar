@@ -29,7 +29,7 @@ namespace BluetoothCommandParser {
 
 /* =============== PUBLIC API =============== */
 void handle(InputWatchdog& watchdog) {
-    MotionCommand cmd = {0.0f, 0.0f, 0.0f};
+    MotionCommand cmd = {0.0f, 0.0f, 0.0f, StopMode::NONE};
     bool valid_input    = false;
     bool motion_applied = false;
 

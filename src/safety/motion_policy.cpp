@@ -75,7 +75,7 @@ MotionCommand apply_safety(MotionCommand cmd) {
         safety == SAFETY_INPUT_LOSS ||
         safety == SAFETY_CONNECTION_LOSS) {
         LOG_D(Log::Ch::CH_SAF, "HALT REASON=FAULT");
-        return { 0.0f, 0.0f, 0.0f };
+        return {0.0f, 0.0f, 0.0f, StopMode::SHORT_BRAKE};
     }
 
     /* --- OBSTACLE STOP ZONES (STATELESS) --- */
@@ -85,7 +85,7 @@ MotionCommand apply_safety(MotionCommand cmd) {
 
         // Both sensors in stop zone → stop
         if (front.in_stop_zone && rear.in_stop_zone) {
-            return { 0.0f, 0.0f, 0.0f };
+            return {0.0f, 0.0f, 0.0f, StopMode::SHORT_BRAKE};
         }
 
         // Front stop zone: block forward, allow strafe/rotate
