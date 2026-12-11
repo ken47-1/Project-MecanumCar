@@ -4,8 +4,8 @@
 /* =============== INCLUDES =============== */
 
 /* ============ CONFIG ============ */
-#include "config/Config.h"
-#include "config/HardwareConfig.h"
+#include "config/Config_Select.h"
+#include "config/HardwareConfig_Select.h"
 
 /* ============ PROJECT ============ */
 

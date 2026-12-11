@@ -5,3 +5,7 @@
 .vscode/ipch
 
 archive/Project MecanumCar Code Archives/
+
+include/config/user/Config.h
+include/config/user/HardwareConfig.h
+include/config/user/LogConfig.h

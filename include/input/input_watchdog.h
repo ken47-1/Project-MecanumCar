@@ -4,7 +4,7 @@
 /* =============== INCLUDES =============== */
 
 /* ============ CONFIG ============ */
-#include "config/Config.h"
+#include "config/Config_Select.h"
 
 /* ============ CORE ============ */
 #include <stdint.h>
