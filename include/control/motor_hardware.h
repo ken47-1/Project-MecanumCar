@@ -15,7 +15,7 @@ enum class MotorId {
 /* =============== API =============== */
 class MotorHardware {
 public:
-    bool init();
+    bool init(uint32_t now);
     bool ready() const;
 
     Adafruit_DCMotor* get(MotorId id);

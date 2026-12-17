@@ -8,7 +8,7 @@
 #include <Arduino.h>
 
 /* =============== FEATURE FLAGS =============== */
-/* Set to 1 if the hardware is physically installed, 0 if not. 
+/* Set to 1 if the hardware is physically installed, 0 if not.
    Disabling unused features saves flash space and prevents false faults. */
 
 #define ENABLE_HC05_STATE_PIN   0   // Set to 1 if using HC-05 with STATE pin wired.
@@ -48,7 +48,7 @@ constexpr float   BATTERY_DIVIDER_RATIO = 5.0f; // 25V → 5V at ADC pin
 constexpr float BATTERY_VOLTAGE_MIN = 6.0f; // Matches CRITICAL in Config.h
 constexpr float BATTERY_VOLTAGE_MAX = 8.4f; // 2S Li-Ion fully charged
 
-static_assert(BATTERY_VOLTAGE_MIN < BATTERY_VOLTAGE_MAX, 
+static_assert(BATTERY_VOLTAGE_MIN < BATTERY_VOLTAGE_MAX,
               "BATTERY_VOLTAGE_MIN must be less than BATTERY_VOLTAGE_MAX");
 
 /* =============== ACTUATORS =============== */
@@ -75,7 +75,7 @@ constexpr int SERVO_RIGHT       = 0;
 #endif
 
 /* ============ ENCODERS (REV 3) ============ */
-/* On R3, these must be PCINT-capable pins (D0-D7). 
+/* On R3, these must be PCINT-capable pins (D0-D7).
    On R4, any digital pin works via AGTimer polling. */
 constexpr uint8_t ENCODER_FL_PIN = 7;
 constexpr uint8_t ENCODER_FR_PIN = 6;

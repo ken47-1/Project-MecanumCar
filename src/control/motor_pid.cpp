@@ -47,7 +47,7 @@ static inline float wheel_max_rpm(uint8_t idx) {
 }
 
 /* ============ ONE WHEEL ============ */
-static float apply_one(uint8_t idx, float intent, float dt) {
+static float apply_one(uint8_t idx, float intent, float dt, uint32_t now) {
     float max_rpm = wheel_max_rpm(idx);
     if (max_rpm < 1.0f) {
         /* Misconfigured. Fail safe: pass intent through. */
@@ -121,7 +121,7 @@ static float apply_one(uint8_t idx, float intent, float dt) {
     /* --- Encoder Stall Detection --- */
     if (fabsf(intent) >= PID_STALL_INTENT_MIN && rpm == 0.0f) {
         if (++s.stall_ticks >= PID_STALL_TICKS) {
-            SystemFault::trigger(SystemFaultReason::SENSOR_FAIL);
+            SystemFault::trigger(SystemFaultReason::SENSOR_FAIL, now);
             return 0.0f;
         }
     } else {
@@ -142,7 +142,7 @@ void reset() {
     last_run_us = 0;
 }
 
-MotorSet apply(const MotorSet& intent) {
+MotorSet apply(const MotorSet& intent, uint32_t now) {
     /* Open loop: pass through. */
     if (!closed_loop) {
         return intent;
@@ -159,16 +159,16 @@ MotorSet apply(const MotorSet& intent) {
     float dt = dt_us * 1e-6f;
     if (dt > PID_DT_MAX) dt = PID_DT_MAX;
 
-    last_out.fl = apply_one(0, intent.fl, dt);
+    last_out.fl = apply_one(0, intent.fl, dt, now);
     if (SystemFault::active()) { last_out = {}; return last_out; }
 
-    last_out.fr = apply_one(1, intent.fr, dt);
+    last_out.fr = apply_one(1, intent.fr, dt, now);
     if (SystemFault::active()) { last_out = {}; return last_out; }
 
-    last_out.rl = apply_one(2, intent.rl, dt);
+    last_out.rl = apply_one(2, intent.rl, dt, now);
     if (SystemFault::active()) { last_out = {}; return last_out; }
 
-    last_out.rr = apply_one(3, intent.rr, dt);
+    last_out.rr = apply_one(3, intent.rr, dt, now);
     if (SystemFault::active()) { last_out = {}; return last_out; }
 
     return last_out;

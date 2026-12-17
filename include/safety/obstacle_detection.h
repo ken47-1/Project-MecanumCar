@@ -22,7 +22,7 @@ struct Proximity {
 /* =============== API =============== */
 namespace ObstacleDetection {
     void init();
-    void update();
+    void update(uint32_t now);
     Proximity get_front();
     Proximity get_rear();
 }
@@ -32,7 +32,7 @@ namespace ObstacleDetection {
 /* =============== API =============== */
 namespace ObstacleDetection {
     inline void init() {}
-    inline void update() {}
+    inline void update(uint32_t) {}
     inline Proximity get_front() { return { DISTANCE_FALLBACK_CM, false, false }; }
     inline Proximity get_rear()  { return { DISTANCE_FALLBACK_CM, false, false }; }
 }

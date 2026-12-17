@@ -13,13 +13,13 @@
 
 /* =============== LIMITS =============== */
 
-/* Maximum length of a single formatted log line (bytes). 
+/* Maximum length of a single formatted log line (bytes).
    Lines longer than this are truncated. */
 constexpr uint8_t LOG_BUFFER_SIZE = 64;
 
-/* Rate limits (ms). Prevents serial flooding during high-frequency loops. 
+/* Rate limits (ms). Prevents serial flooding during high-frequency loops.
    0 = unlimited. Math: 1000 / LIMIT = max messages per second. */
-constexpr unsigned long LOG_RATE_LIMIT_D = 100;  // 10/s max (Debug)
-constexpr unsigned long LOG_RATE_LIMIT_I = 200;  // 5/s max  (Info)
-constexpr unsigned long LOG_RATE_LIMIT_W = 0;    // Unlimited (Warn)
-constexpr unsigned long LOG_RATE_LIMIT_E = 0;    // Unlimited (Error)
+constexpr uint32_t LOG_RATE_LIMIT_D = 100;  // 10/s max (Debug)
+constexpr uint32_t LOG_RATE_LIMIT_I = 200;  // 5/s max  (Info)
+constexpr uint32_t LOG_RATE_LIMIT_W = 0;    // Unlimited (Warn)
+constexpr uint32_t LOG_RATE_LIMIT_E = 0;    // Unlimited (Error)

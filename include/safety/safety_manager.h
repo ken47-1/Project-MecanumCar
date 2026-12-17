@@ -1,6 +1,11 @@
 /* ==================== safety_manager.h ==================== */
 #pragma once
 
+/* =============== INCLUDES =============== */
+
+/* ============ CORE ============ */
+#include <stdint.h>
+
 /* =============== TYPES =============== */
 /* ============ ENUMS ============ */
 enum SafetyState {
@@ -13,10 +18,10 @@ enum SafetyState {
 /* =============== API =============== */
 namespace SafetyManager {
     /* ============ Lifecycle ============ */
-    void init();
+    void init(uint32_t now);
     
     /* ============ Logic / Polling ============ */
-    void update();
+    void update(uint32_t now);
     
     /* ============ State Access ============ */
     SafetyState get_state();

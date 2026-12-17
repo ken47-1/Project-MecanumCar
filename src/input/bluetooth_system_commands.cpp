@@ -27,6 +27,7 @@
 
 /* ============ CORE ============ */
 #include <Arduino.h>
+#include <stdint.h>
 
 namespace BluetoothSystemCommands {
 
@@ -52,7 +53,7 @@ void set_arc_turn_speed_dependent(bool value) {
     arc_turn_speed_dependent_flag = value;
 }
 
-bool handle_char(char c, InputWatchdog& watchdog) {
+bool handle_char(char c, InputWatchdog& watchdog, uint32_t now) {
     /* ============ LOG TOGGLE ============ */
     /* Intercept first. 'GP' must not fall through to the 'P' PID toggle. */
     if (awaiting_log_cmd) {
@@ -83,7 +84,7 @@ bool handle_char(char c, InputWatchdog& watchdog) {
         } else {
             Log::dumpShort();
         }
-        watchdog.feed();
+        watchdog.feed(now);
         return true;
     }
 
@@ -98,7 +99,7 @@ bool handle_char(char c, InputWatchdog& watchdog) {
             default: break;
         }
         Log::dumpShort();    
-        watchdog.feed();
+        watchdog.feed(now);
         return true;
     }
 
@@ -111,13 +112,13 @@ bool handle_char(char c, InputWatchdog& watchdog) {
 
         /* ============ SAFETY & WATCHDOG ============ */
         case '!':
-            SystemFault::trigger(SystemFaultReason::ESTOP);
-            watchdog.feed();
+            SystemFault::trigger(SystemFaultReason::ESTOP, now);
+            watchdog.feed(now);
             return true;
 
         case '?':
             SafetyManager::clear_emergency_stop();
-            watchdog.feed();
+            watchdog.feed(now);
             return true;
 
         /* ============ ARC TURN TOGGLE ============ */
@@ -128,7 +129,7 @@ bool handle_char(char c, InputWatchdog& watchdog) {
                 arc_turn_speed_dependent()
                     ? F("Speed-Dependent")
                     : F("Fixed"));
-            watchdog.feed();
+            watchdog.feed(now);
             return true;
 
         /* ============ PID TOGGLE ============ */
@@ -138,29 +139,29 @@ bool handle_char(char c, InputWatchdog& watchdog) {
                 Comms::system.print(F("PID: "));
                 Comms::system.println(
                     MotorPID::is_closed_loop() ? F("closed") : F("open"));
-                watchdog.feed();
+                watchdog.feed(now);
                 return true;
             #else
                 Comms::system.println(F("ERROR: Encoders not compiled"));
-                watchdog.feed();
+                watchdog.feed(now);
                 return false;
             #endif
 
         /* ============ DRIVE MODES ============ */
         case '1':
             #if ENABLE_AUTONOMOUS_MODE
-                ModeManager::set(DriveMode::AUTONOMOUS);
-                watchdog.feed();
+                ModeManager::set(DriveMode::AUTONOMOUS, now);
+                watchdog.feed(now);
                 return true;
             #else
                 Comms::system.println(F("ERROR: Autonomous mode not compiled"));
-                watchdog.feed();
+                watchdog.feed(now);
                 return false;
             #endif
 
         case '0':
-            ModeManager::set(DriveMode::MANUAL);
-            watchdog.feed();
+            ModeManager::set(DriveMode::MANUAL, now);
+            watchdog.feed(now);
             return true;
 
         default:

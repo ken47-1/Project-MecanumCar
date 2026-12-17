@@ -18,9 +18,9 @@
 #include <Arduino.h>
 
 /* =============== PUBLIC API =============== */
-bool MotorHardware::init() {
+bool MotorHardware::init(uint32_t now) {
     if (!_shield.begin()) {
-        SystemFault::trigger(SystemFaultReason::SHIELD_NOT_FOUND);
+        SystemFault::trigger(SystemFaultReason::SHIELD_NOT_FOUND, now);
         return false;
     }
 
@@ -30,7 +30,7 @@ bool MotorHardware::init() {
     _rr = _shield.getMotor(3);
 
     if (!_fl || !_fr || !_rl || !_rr) {
-        SystemFault::trigger(SystemFaultReason::INTERNAL_ERROR);
+        SystemFault::trigger(SystemFaultReason::INTERNAL_ERROR, now);
         return false;
     }
 

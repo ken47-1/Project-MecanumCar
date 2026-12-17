@@ -12,7 +12,7 @@
 namespace Encoder {
 
 /* --------- Lifecycle --------- */
-void init();
+void init(uint32_t now);
 void reset();
 
 /* --------- Direction --------- */
@@ -29,7 +29,7 @@ float   get_rpm(uint8_t idx);   /* Signed. Follows the last commanded direction.
 
 /* =============== STUBS =============== */
 namespace Encoder {
-    inline void init() {}
+    inline void init(uint32_t) {}
     inline void reset() {}
     inline void set_direction(uint8_t, int8_t) {}
     inline int32_t get_count(uint8_t) { return 0; }

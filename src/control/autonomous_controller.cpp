@@ -48,16 +48,16 @@ enum class AutoState : uint8_t {
 
 /* =============== INTERNAL STATE =============== */
 /* ============ STATIC VARS ============ */
-static AutoState     state          = AutoState::MOVING;
-static float         spin_direction = 0.0f; // -1.0 Left, 1.0 Right
-static float         last_spin_dir  = 0.0f;
-static int32_t       target_ticks   = 0;
+static AutoState state          = AutoState::MOVING;
+static float     spin_direction = 0.0f; // -1.0 Left, 1.0 Right
+static float     last_spin_dir  = 0.0f;
+static int32_t   target_ticks   = 0;
 #if ENABLE_ENCODERS
-static int32_t       start_ticks    = 0;
+static int32_t   start_ticks    = 0;
 #endif
-static uint16_t      spin_limit_ms  = 0;
-static unsigned long timer_ms       = 0;
-static uint8_t       stuck_retries  = 0;
+static uint16_t  spin_limit_ms  = 0;
+static uint32_t  timer_ms       = 0;
+static uint8_t   stuck_retries  = 0;
 
 /* =============== INTERNAL HELPERS =============== */
 /* ============ KINEMATICS ============ */
@@ -71,14 +71,14 @@ static uint8_t       stuck_retries  = 0;
 #endif
 
 /* ============ NAVIGATION ============ */
-static void enter(AutoState next) {
+static void enter(AutoState next, uint32_t now) {
     state = next;
-    timer_ms = millis();
+    timer_ms = now;
 }
 
 /* Direct spin command. Bypasses MotorRamp so the burst duration equals actual rotation time. */
-static void spin_direct(float direction, float magnitude) {
-    MotorControl::apply_command_instant({0.0f, 0.0f, magnitude * direction, StopMode::NONE});
+static void spin_direct(float direction, float magnitude, uint32_t now) {
+    MotorControl::apply_command_instant({0.0f, 0.0f, magnitude * direction, StopMode::NONE}, now);
 }
 
 /* --- Search all swept directions for the absolute widest path --- */
@@ -153,18 +153,18 @@ void reset() {
 }
 
 /* ============ LOGIC LOOP ============ */
-void update(InputWatchdog& watchdog) {
+void update(InputWatchdog& watchdog, uint32_t now) {
     /* --- Mode Guard --- */
     if (!ModeManager::is_autonomous()) {
         return;
     }
 
     /* --- Automatic Authority --- */
-    watchdog.feed();
+    watchdog.feed(now);
 
     /* --- Global Safety Check --- */
     if (SafetyManager::get_state() == SAFETY_EMERGENCY_STOP) {
-        MotorControl::immediate_brake();
+        MotorControl::immediate_brake(now);
         return;
     }
 
@@ -177,18 +177,18 @@ void update(InputWatchdog& watchdog) {
         /* ------ MOVING ------ */
         case AutoState::MOVING: {
             if (ObstacleDetection::get_front().in_stop_zone) {
-                MotorControl::immediate_brake();
-                DirectionalScan::start_sweep();
-                enter(AutoState::SCANNING);
+                MotorControl::immediate_brake(now);
+                DirectionalScan::start_sweep(now);
+                enter(AutoState::SCANNING, now);
             } else {
-                MotorControl::apply_command({speed, 0.0f, 0.0f, StopMode::NONE});
+                MotorControl::apply_command({speed, 0.0f, 0.0f, StopMode::NONE}, now);
             }
             break;
         }
 
         /* ------ SCANNING ------ */
         case AutoState::SCANNING: {
-            DirectionalScan::update_sweep();
+            DirectionalScan::update_sweep(now);
             
             if (DirectionalScan::sweep_ready()) {
                 target_ticks = pick_best_spin_ticks(DirectionalScan::consume_sweep_result(), spin_direction, spin_limit_ms);
@@ -199,19 +199,19 @@ void update(InputWatchdog& watchdog) {
                     #if ENABLE_ENCODERS
                         start_ticks = Encoder::get_count(0); // Snapshot FL wheel
                     #endif
-                    enter(AutoState::SPINNING);
+                    enter(AutoState::SPINNING, now);
                 } else {
                     stuck_retries++; // Failed to find a path
                     
                     if (stuck_retries >= STUCK_MAX_RETRIES) {
-                        enter(AutoState::STUCK);
+                        enter(AutoState::STUCK, now);
                     } else {
                         // No forward path: check if rear escape is possible
                         #if ENABLE_ULTRASONIC_REAR
                             if (Ultrasonic::get_rear_distance_raw_cm() > REAR_STOP_EXIT_CM) {
-                                enter(AutoState::BACKING_UP);
+                                enter(AutoState::BACKING_UP, now);
                             } else {
-                                enter(AutoState::STUCK);
+                                enter(AutoState::STUCK, now);
                             }
                         #else
                             enter(AutoState::STUCK);
@@ -220,10 +220,10 @@ void update(InputWatchdog& watchdog) {
                 }
             } 
             /* --- Sweep Timeout Safety --- */
-            else if (millis() - timer_ms > AUTO_SWEEP_TIMEOUT_MS) {
-                SystemFault::trigger(SystemFaultReason::SENSOR_FAIL);
-                MotorControl::immediate_brake();
-                enter(AutoState::STUCK);
+            else if (now - timer_ms > AUTO_SWEEP_TIMEOUT_MS) {
+                SystemFault::trigger(SystemFaultReason::SENSOR_FAIL, now);
+                MotorControl::immediate_brake(now);
+                enter(AutoState::STUCK, now);
             }
             break;
         }
@@ -237,16 +237,16 @@ void update(InputWatchdog& watchdog) {
                 int32_t traveled = abs(current_ticks - start_ticks);
                 if (traveled >= target_ticks) spin_done = true;
             #else
-                if (millis() - timer_ms >= (unsigned long)spin_limit_ms) spin_done = true;
+                if (now - timer_ms >= spin_limit_ms) spin_done = true;
             #endif
 
             if (spin_done) {
-                MotorControl::immediate_brake();
-                enter(AutoState::MOVING);
+                MotorControl::immediate_brake(now);
+                enter(AutoState::MOVING, now);
             } else {
                 // Spin at a capped speed to reduce kinetic energy
                 constexpr float spin_speed = (float)AUTO_SPIN_SPEED / 1000.0f;
-                spin_direct(spin_direction, spin_speed);
+                spin_direct(spin_direction, spin_speed, now);
             }
             break;
         }
@@ -260,29 +260,29 @@ void update(InputWatchdog& watchdog) {
                 rear_blocked = false;  // assume clear
             #endif
             
-            if (millis() - timer_ms >= AUTO_BACKUP_MS || rear_blocked) {
-                MotorControl::immediate_brake();
-                DirectionalScan::start_sweep();
-                enter(AutoState::SCANNING);
+            if (now - timer_ms >= AUTO_BACKUP_MS || rear_blocked) {
+                MotorControl::immediate_brake(now);
+                DirectionalScan::start_sweep(now);
+                enter(AutoState::SCANNING, now);
             } else {
                 constexpr float rev = (float)AUTO_REVERSE_SPEED / 1000.0f;
-                MotorControl::apply_command({-rev, 0.0f, 0.0f, StopMode::NONE});
+                MotorControl::apply_command({-rev, 0.0f, 0.0f, StopMode::NONE}, now);
             }
             break;
         }
 
         /* ------ STUCK ------ */
         case AutoState::STUCK: {
-            MotorControl::immediate_brake();
+            MotorControl::immediate_brake(now);
 
             if (stuck_retries >= STUCK_MAX_RETRIES) {
                 break;  // Give up. Wait for user intervention.
             }
 
-            if (millis() - timer_ms >= AUTO_RETRY_WAIT_MS) {
+            if (now - timer_ms >= AUTO_RETRY_WAIT_MS) {
                 stuck_retries++;
-                DirectionalScan::start_sweep();
-                enter(AutoState::SCANNING);
+                DirectionalScan::start_sweep(now);
+                enter(AutoState::SCANNING, now);
             }
             break;
         }

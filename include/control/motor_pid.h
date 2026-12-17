@@ -11,6 +11,9 @@
 /* ========= CONTROL ========= */
 #include "control/motor_ramp.h"
 
+/* ============ CORE ============ */
+#include <stdint.h>
+
 #if ENABLE_ENCODERS
 
 /* =============== API =============== */
@@ -19,7 +22,7 @@ namespace MotorPID {
     void reset();
 
     /* --------- Control --------- */
-    MotorSet apply(const MotorSet& intent);
+    MotorSet apply(const MotorSet& intent, uint32_t now);
 
     /* --------- Mode --------- */
     void set_closed_loop(bool enabled);
@@ -31,7 +34,7 @@ namespace MotorPID {
 /* =============== STUBS =============== */
 namespace MotorPID {
     inline void reset() {}
-    inline MotorSet apply(const MotorSet& intent) { return intent; }
+    inline MotorSet apply(const MotorSet& intent, uint32_t) { return intent; }
     inline void set_closed_loop(bool) {}
     inline bool is_closed_loop() { return false; }
 }

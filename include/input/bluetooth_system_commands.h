@@ -1,6 +1,11 @@
 /* ==================== bluetooth_system_commands.h ==================== */
 #pragma once
 
+/* =============== INCLUDES =============== */
+
+/* ============ CORE ============ */
+#include <stdint.h>
+
 /* =============== TYPES =============== */
 /* ============ FORWARD DECLS ============ */
 class InputWatchdog;
@@ -12,5 +17,5 @@ namespace BluetoothSystemCommands {
     void set_arc_turn_speed_dependent(bool value);
 
     /* ============ Input ============ */
-    bool handle_char(char c, InputWatchdog& watchdog);
+    bool handle_char(char c, InputWatchdog& watchdog, uint32_t now);
 }

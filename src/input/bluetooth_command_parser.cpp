@@ -28,7 +28,7 @@
 namespace BluetoothCommandParser {
 
 /* =============== PUBLIC API =============== */
-void handle(InputWatchdog& watchdog) {
+void handle(InputWatchdog& watchdog, uint32_t now) {
     MotionCommand cmd = {0.0f, 0.0f, 0.0f, StopMode::NONE};
     bool valid_input    = false;
     bool motion_applied = false;
@@ -41,7 +41,7 @@ void handle(InputWatchdog& watchdog) {
         if (c == '\n' || c == '\r' || c == ' ') continue;
 
         /* --- System Commands --- */
-        if (BluetoothSystemCommands::handle_char(c, watchdog)) {
+        if (BluetoothSystemCommands::handle_char(c, watchdog, now)) {
             if (c == '!') {
                 return;
             }
@@ -51,7 +51,7 @@ void handle(InputWatchdog& watchdog) {
         }
 
         /* --- Speed Control --- */
-        if (BluetoothSpeedAuthority::handle_char(c)) {
+        if (BluetoothSpeedAuthority::handle_char(c, now)) {
             valid_input = true;
             continue;
         }
@@ -75,7 +75,7 @@ void handle(InputWatchdog& watchdog) {
 
     /* --- Autonomous Exit on Manual Input --- */
     if (ModeManager::is_autonomous() && motion_applied) {
-        ModeManager::set(DriveMode::MANUAL);
+        ModeManager::set(DriveMode::MANUAL, now);
     }
 
     /* --- Execution --- */
@@ -83,14 +83,14 @@ void handle(InputWatchdog& watchdog) {
 
         /* --- Priority 1: Direct Manual Control --- */
         if (motion_applied) {
-            DirectionalScan::update(cmd);
-            MotorControl::apply_command(cmd);
+            DirectionalScan::update(cmd, now);
+            MotorControl::apply_command(cmd, now);
         }
     }
 
     /* --- Watchdog (Standard Feed) --- */
     if (valid_input) {
-        watchdog.feed();
+        watchdog.feed(now);
     }
 }
 

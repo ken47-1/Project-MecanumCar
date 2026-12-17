@@ -45,7 +45,8 @@ static void update_zone(
     uint16_t enter_threshold,
     uint16_t exit_threshold,
     bool& in_zone,
-    uint32_t& last_clear_ms
+    uint32_t& last_clear_ms,
+    uint32_t now
 ) {
     bool triggered = (distance <= enter_threshold);
     bool should_exit = (distance > exit_threshold);
@@ -56,11 +57,11 @@ static void update_zone(
     } else if (should_exit && in_zone) {
         // Start/update clear timer
         if (last_clear_ms == 0) {
-            last_clear_ms = millis();
+            last_clear_ms = now;
         }
         
         // Hold for OA_CLEAR_HOLD_MS before clearing
-        if (millis() - last_clear_ms >= OA_CLEAR_HOLD_MS) {
+        if (now - last_clear_ms >= OA_CLEAR_HOLD_MS) {
             in_zone = false;
         }
     }
@@ -81,7 +82,7 @@ void init() {
     Comms::system.println(F("ObstacleDetection INIT"));
 }
 
-void update() {
+void update(uint32_t now) {
     /* --- Sweep In Progress: Hold Front Cache --- */
     #if ENABLE_DIRECTIONAL_SCAN
     bool sweep_active = DirectionalScan::is_sweeping();
@@ -101,9 +102,9 @@ void update() {
 
     /* --- Rear Zones --- */
     update_zone(rear_raw, REAR_SLOW_ENTER_CM, REAR_SLOW_EXIT_CM,
-                rear_in_slow, rear_last_clear_slow_ms);
+                rear_in_slow, rear_last_clear_slow_ms, now);
     update_zone(rear_raw, REAR_STOP_ENTER_CM, REAR_STOP_EXIT_CM,
-                rear_in_stop, rear_last_clear_stop_ms);
+                rear_in_stop, rear_last_clear_stop_ms, now);
 
     rear_cache.distance_cm = Ultrasonic::apply_rear_ema(rear_raw);
     rear_cache.in_slow_zone = rear_in_slow;
@@ -119,9 +120,9 @@ void update() {
         LOG_D(Log::Ch::CH_SNR, "FRONT=%u REAR=%u", front_raw, rear_raw);
 
         update_zone(front_raw, FRONT_SLOW_ENTER_CM, FRONT_SLOW_EXIT_CM,
-                    front_in_slow, front_last_clear_slow_ms);
+                    front_in_slow, front_last_clear_slow_ms, now);
         update_zone(front_raw, FRONT_STOP_ENTER_CM, FRONT_STOP_EXIT_CM,
-                    front_in_stop, front_last_clear_stop_ms);
+                    front_in_stop, front_last_clear_stop_ms, now);
 
         front_cache.distance_cm = Ultrasonic::apply_front_ema(front_raw);
         front_cache.in_slow_zone = front_in_slow;

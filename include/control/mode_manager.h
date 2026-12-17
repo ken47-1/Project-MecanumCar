@@ -2,6 +2,7 @@
 #pragma once
 
 /* =============== INCLUDES =============== */
+
 /* ============ CORE ============ */
 #include <stdint.h>
 
@@ -18,7 +19,7 @@ namespace ModeManager {
     void init();
 
     /* ========= STATE ========= */
-    void set(DriveMode mode);
+    void set(DriveMode mode, uint32_t now);
     DriveMode get();
     bool is_autonomous();
 }

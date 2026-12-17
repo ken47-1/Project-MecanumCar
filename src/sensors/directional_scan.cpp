@@ -21,10 +21,10 @@ namespace DirectionalScan {
 
 /* =============== INTERNAL STATE =============== */
 /* ============ TRACKING STATE ============ */
-static bool           held = false;
-static ScanDir       active_dir = ScanDir::FRONT;
-static unsigned long last_move_ms = 0;
-static ScanDir       last_settled_dir = ScanDir::NONE;
+static bool     held = false;
+static ScanDir  active_dir = ScanDir::FRONT;
+static uint32_t last_move_ms = 0;
+static ScanDir  last_settled_dir = ScanDir::NONE;
 
 /* ============ SWEEP STATE ============ */
 enum class SweepPhase : uint8_t {
@@ -34,10 +34,10 @@ enum class SweepPhase : uint8_t {
     DONE
 };
 
-static SweepPhase    sweep_phase    = SweepPhase::IDLE;
-static uint8_t       sweep_step     = 0;
-static unsigned long sweep_timer_ms = 0;
-static SweepResult   sweep_result   = {};
+static SweepPhase  sweep_phase    = SweepPhase::IDLE;
+static uint8_t     sweep_step     = 0;
+static uint32_t    sweep_timer_ms = 0;
+static SweepResult sweep_result   = {};
 
 // Sweep order: FRONT -> FRONT_LEFT -> FRONT_RIGHT -> LEFT -> RIGHT
 static const ScanDir SWEEP_DIRS[] = {
@@ -77,7 +77,7 @@ static int angle_of(ScanDir dir) {
 }
 
 /* ============ SETTLE TIME ============ */
-static unsigned long get_settle_time(ScanDir from, ScanDir to) {
+static uint32_t get_settle_time(ScanDir from, ScanDir to) {
     if (from == ScanDir::NONE) return SCAN_SERVO_SETTLE_MS_90;
     int diff = abs(angle_of(to) - angle_of(from));
     if (diff <= 45) return SCAN_SERVO_SETTLE_MS_45;
@@ -102,7 +102,7 @@ static uint16_t* result_slot(uint8_t step) {
 void reset() {
     active_dir       = ScanDir::FRONT;
     last_settled_dir = ScanDir::NONE;
-    last_move_ms     = millis();
+    last_move_ms     = 0;
     sweep_phase      = SweepPhase::IDLE;
     sweep_step       = 0;
     sweep_result     = {};
@@ -123,7 +123,7 @@ void init() {
 }
 
 /* ============ TRACKING ============ */
-void update(const MotionCommand& cmd) {
+void update(const MotionCommand& cmd, uint32_t now) {
     if (held) {
         return;
     }
@@ -138,7 +138,7 @@ void update(const MotionCommand& cmd) {
         last_settled_dir = active_dir;
         active_dir = next;
         Ultrasonic::scan_set_direction(active_dir);
-        last_move_ms = millis();
+        last_move_ms = now;
     }
 }
 
@@ -147,21 +147,19 @@ ScanDir current_scan_dir() {
 }
 
 /* ============ SWEEP ============ */
-void start_sweep() {
+void start_sweep(uint32_t now) {
     sweep_step     = 0;
     sweep_result   = {};
     sweep_phase    = SweepPhase::SETTLING;
-    sweep_timer_ms = millis();
+    sweep_timer_ms = now;
 
     Ultrasonic::scan_set_direction(SWEEP_DIRS[0]);
 }
 
-void update_sweep() {
+void update_sweep(uint32_t now) {
     if (sweep_phase == SweepPhase::IDLE || sweep_phase == SweepPhase::DONE) {
         return;
     }
-
-    unsigned long now = millis();
 
     /* --- Step 1: Wait for Servo --- */
     if (sweep_phase == SweepPhase::SETTLING) {
@@ -192,7 +190,7 @@ void update_sweep() {
 
         Ultrasonic::scan_set_direction(SWEEP_DIRS[sweep_step]);
         sweep_phase    = SweepPhase::SETTLING;
-        sweep_timer_ms = millis();
+        sweep_timer_ms = now;
     }
 }
 
@@ -206,9 +204,9 @@ SweepResult consume_sweep_result() {
 }
 
 /* ============ STATUS ============ */
-bool is_settled() {
+bool is_settled(uint32_t now) {
     if (last_settled_dir == ScanDir::NONE) return true;
-    return (millis() - last_move_ms) >= get_settle_time(last_settled_dir, active_dir);
+    return (now - last_move_ms) >= get_settle_time(last_settled_dir, active_dir);
 }
 
 bool is_sweeping() {

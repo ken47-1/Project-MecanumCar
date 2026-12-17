@@ -76,9 +76,9 @@ static inline int8_t sign_i8(float v) {
 }
 
 /* =============== PUBLIC API =============== */
-void init(MotorHardware& hw) {
+void init(MotorHardware& hw, uint32_t now) {
     if (!hw.ready()) {
-        SystemFault::trigger(SystemFaultReason::INTERNAL_ERROR);
+        SystemFault::trigger(SystemFaultReason::INTERNAL_ERROR, now);
         return;
     }
 
@@ -88,13 +88,13 @@ void init(MotorHardware& hw) {
     motor_rr = hw.get(MotorId::RR);
 
     hw.release_all();
-    MotorRamp::reset();
+    MotorRamp::reset(now);
 
     Comms::system.println(F("MotorControl INIT"));
 }
 
-void immediate_coast() {
-    MotorRamp::reset();
+void immediate_coast(uint32_t now) {
+    MotorRamp::reset(now);
     MotorPID::reset();
     drive_one_motor(motor_fl, 0.0f, false);
     drive_one_motor(motor_fr, 0.0f, false);
@@ -104,8 +104,8 @@ void immediate_coast() {
     motors_stopped = true;
 }
 
-void immediate_brake() {
-    MotorRamp::reset();
+void immediate_brake(uint32_t now) {
+    MotorRamp::reset(now);
     MotorPID::reset();
     drive_one_motor(motor_fl, 0.0f, true);
     drive_one_motor(motor_fr, 0.0f, true);
@@ -116,13 +116,13 @@ void immediate_brake() {
 }
 
 /* ------ INPUT ------ */
-void apply_command(const MotionCommand& cmd) {
+void apply_command(const MotionCommand& cmd, uint32_t now) {
     motors_stopped = false;
 
     /* --- STOP MODES --- */
     switch (cmd.stopMode) {
         case StopMode::SHORT_BRAKE:
-        immediate_brake();
+        immediate_brake(now);
         return;
 
         case StopMode::RAMP_DOWN:
@@ -155,13 +155,13 @@ void apply_command(const MotionCommand& cmd) {
     MotorRamp::set_target({fl, fr, rl, rr});
 }
 
-void apply_command_instant(const MotionCommand& cmd) {
+void apply_command_instant(const MotionCommand& cmd, uint32_t now) {
     motors_stopped = false;
 
     /* --- STOP MODES --- */
     switch (cmd.stopMode) {
         case StopMode::SHORT_BRAKE:
-        immediate_brake();
+        immediate_brake(now);
         return;
 
         case StopMode::RAMP_DOWN:
@@ -188,7 +188,7 @@ void apply_command_instant(const MotionCommand& cmd) {
     }
 
     MotorRamp::set_target({fl, fr, rl, rr});
-    MotorRamp::snap_to_target();   
+    MotorRamp::snap_to_target(now);
 
     #if ENABLE_ENCODERS
         // Set directions immediately so PID knows which way the wheels are turning
@@ -197,7 +197,7 @@ void apply_command_instant(const MotionCommand& cmd) {
         Encoder::set_direction(2, sign_i8(rl));
         Encoder::set_direction(3, sign_i8(rr));
 
-        MotorSet out = MotorPID::apply({fl, fr, rl, rr});
+        MotorSet out = MotorPID::apply({fl, fr, rl, rr}, now);
         drive_one_motor(motor_fl, out.fl, false);
         drive_one_motor(motor_fr, out.fr, false);
         drive_one_motor(motor_rl, out.rl, false);
@@ -211,7 +211,7 @@ void apply_command_instant(const MotionCommand& cmd) {
 }
 
 /* ------ UPDATE LOOP ------ */
-void update() {
+void update(uint32_t now) {
     if (motors_stopped) {
         return;
     }
@@ -224,7 +224,7 @@ void update() {
     if (safety == SAFETY_EMERGENCY_STOP ||
         safety == SAFETY_INPUT_LOSS ||
         safety == SAFETY_CONNECTION_LOSS) {
-        immediate_brake();
+        immediate_brake(now);
         return;
     }
 
@@ -232,7 +232,7 @@ void update() {
         tgt.fr == 0.0f && fabs(cur.fr) < MOTOR_STOP_THRESHOLD &&
         tgt.rl == 0.0f && fabs(cur.rl) < MOTOR_STOP_THRESHOLD &&
         tgt.rr == 0.0f && fabs(cur.rr) < MOTOR_STOP_THRESHOLD) {
-        immediate_coast();
+        immediate_coast(now);
         return;
     }
 
@@ -242,7 +242,7 @@ void update() {
         Encoder::set_direction(2, sign_i8(cur.rl));
         Encoder::set_direction(3, sign_i8(cur.rr));
 
-        MotorSet out = MotorPID::apply(cur);
+        MotorSet out = MotorPID::apply(cur, now);
 
         drive_one_motor(motor_fl, out.fl, false);
         drive_one_motor(motor_fr, out.fr, false);
@@ -256,9 +256,9 @@ void update() {
     #endif
 
     #if ENABLE_ENCODERS
-        static unsigned long last_speed_print = 0;
-        if (millis() - last_speed_print >= 200) {
-            last_speed_print = millis();
+        static uint32_t last_speed_print = 0;
+        if (now - last_speed_print >= 200) {
+            last_speed_print = now;
             LOG_D(Log::Ch::CH_PID, "FL=%d FR=%d RL=%d RR=%d",
                       (int)Encoder::get_rpm(0),
                       (int)Encoder::get_rpm(1),

@@ -22,24 +22,24 @@ InputWatchdog::InputWatchdog(uint32_t timeout_ms)
       _armed(false),
       _enabled(false) {}
 
-void InputWatchdog::feed() {
-    _last_seen = millis();
+void InputWatchdog::feed(uint32_t now) {
+    _last_seen = now;
     _armed = true;
     
     // Feed results in immediate clearing of input loss flag
     SafetyManager::set_input_loss(false);
 }
 
-void InputWatchdog::reset() {
-    _last_seen = millis();
+void InputWatchdog::reset(uint32_t now) {
+    _last_seen = now;
     _armed = false;
     SafetyManager::set_input_loss(false);
 }
 
-void InputWatchdog::enable(bool state) {
+void InputWatchdog::enable(bool state, uint32_t now) {
     _enabled = state;
     if (_enabled) {
-        _last_seen = millis();
+        _last_seen = now;
         _armed = true;
     } else {
         _armed = false;
@@ -47,24 +47,24 @@ void InputWatchdog::enable(bool state) {
     }
 }
 
-void InputWatchdog::update() {
+void InputWatchdog::update(uint32_t now) {
     if (!_enabled || !_armed) {
         return;
     }
 
     if (!MotorControl::is_moving()) {
-        _last_seen = millis();
+        _last_seen = now;
         return;
     }
 
-    if (is_expired()) {
+    if (is_expired(now)) {
         SafetyManager::set_input_loss(true);
     }
 }
 
-bool InputWatchdog::is_expired() const {
+bool InputWatchdog::is_expired(uint32_t now) const {
     if (!_enabled || !_armed) return false;
-    return (millis() - _last_seen) > _timeout_ms;
+    return (now - _last_seen) > _timeout_ms;
 }
 
 #endif // ENABLE_INPUT_WATCHDOG

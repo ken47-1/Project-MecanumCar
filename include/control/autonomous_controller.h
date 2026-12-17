@@ -18,7 +18,7 @@ namespace AutonomousController {
     void reset();
 
     /* ============ Logic ============ */
-    void update(InputWatchdog& watchdog);
+    void update(InputWatchdog& watchdog, uint32_t now);
 }
 
 #else
@@ -26,7 +26,7 @@ namespace AutonomousController {
 /* =============== API =============== */
 namespace AutonomousController {
     inline void reset() {}
-    inline void update(InputWatchdog&) {}
+    inline void update(InputWatchdog&, uint32_t) {}
 }
 
 #endif // ENABLE_AUTONOMOUS_MODE

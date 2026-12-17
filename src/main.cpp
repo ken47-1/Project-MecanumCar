@@ -47,6 +47,9 @@ static InputWatchdog input_watchdog(INPUT_WATCHDOG_TIMEOUT_MS);
 /* =============== LIFECYCLE =============== */
 /* ============ SETUP ============ */
 void setup() {
+    /* --- Time --- */
+    const uint32_t now = millis();
+
     /* --- Comms & Bus --- */
     Comms::begin();
     Wire.begin();
@@ -56,33 +59,36 @@ void setup() {
 
     /* --- Control System --- */
     SystemFault::init();
-    motor_hw.init();
-    MotorControl::init(motor_hw);
+    motor_hw.init(now);
+    MotorControl::init(motor_hw, now);
     ModeManager::init();
 
     /* --- Navigation & Safety --- */
     Ultrasonic::init();
-    Encoder::init();
+    Encoder::init(now);
     Odometry::init();
     DirectionalScan::init();
     ObstacleDetection::init();
-    SafetyManager::init();
+    SafetyManager::init(now);
 
     /* --- Watchdog Activation --- */
-    input_watchdog.enable(true);
-    input_watchdog.feed();   // Prevent false INPUT_LOSS at startup
+    input_watchdog.enable(true, now);
+    input_watchdog.feed(now);   // Prevent false INPUT_LOSS at startup
 }
 
 /* ============ LOOP ============ */
 void loop() {
+    /* --- Time --- */
+    const uint32_t now = millis();
+
     /* --- Input Processing --- */
-    BluetoothCommandParser::handle(input_watchdog);
+    BluetoothCommandParser::handle(input_watchdog, now);
 
     /* --- Safety & Watchdog Ticks --- */
-    input_watchdog.update();
+    input_watchdog.update(now);
 
     /* --- Speed feedback keepalive --- */
-    BluetoothSpeedAuthority::feedback_tick();
+    BluetoothSpeedAuthority::feedback_tick(now);
     
     /* --- HC-05 Connection Status (if enabled) --- */
     #if ENABLE_HC05_STATE_PIN
@@ -95,23 +101,23 @@ void loop() {
 
     /* --- Obstacle Detection & Safety --- */
     // Read ultrasonic sensors, apply hysteresis, update proximity flags
-    ObstacleDetection::update();
+    ObstacleDetection::update(now);
 
     // Aggregate all fault states (E-STOP, INPUT_LOSS, CONNECTION_LOSS)
-    SafetyManager::update();
+    SafetyManager::update(now);
 
     /* --- Battery Monitoring --- */
     #if ENABLE_BATTERY_MONITOR
-        BatteryVoltage::report();
+        BatteryVoltage::report(now);
         BatteryVoltage::clear_sample();
     #endif
 
     /* --- Mode-Specific Logic --- */
-    AutonomousController::update(input_watchdog);
+    AutonomousController::update(input_watchdog, now);
 
     /* --- Hardware Execution --- */
-    MotorRamp::update();
-    MotorControl::update();
+    MotorRamp::update(now);
+    MotorControl::update(now);
 
     /* --- Odometry Update --- */
     Odometry::update();

@@ -22,7 +22,7 @@ namespace BluetoothSpeedAuthority {
 static uint16_t speed_user = constrain(SPEED_USER_DEFAULT, SPEED_USER_MIN, SPEED_USER_MAX);
 static uint16_t speed_step = SPEED_STEP_NORMAL;
 static bool awaiting_speed_cmd = false;
-static unsigned long last_feedback_ms = 0;
+static uint32_t last_feedback_ms = 0;
 
 /* =============== INTERNAL HELPERS =============== */
 static void send_speed_feedback() {
@@ -42,7 +42,7 @@ static void send_speed_feedback() {
 }
 
 /* =============== PUBLIC API =============== */
-bool handle_char(char c) {
+bool handle_char(char c, uint32_t now) {
     if (c == '%') {
         awaiting_speed_cmd = true;
         return true;
@@ -77,7 +77,7 @@ bool handle_char(char c) {
 
     if (speed_user != old_speed || speed_step != old_step) {
         send_speed_feedback();
-        last_feedback_ms = millis();
+        last_feedback_ms = now;
     }
 
     return true;
@@ -88,8 +88,7 @@ float get_speed_scale() {
     return (float)speed_user / (float)SPEED_USER_MAX;
 }
 
-void feedback_tick() {
-    unsigned long now = millis();
+void feedback_tick(uint32_t now) {
     if (now - last_feedback_ms < SPEED_FEEDBACK_INTERVAL_MS) {
         return;
     }

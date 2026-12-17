@@ -58,7 +58,7 @@ SystemFaultReason reason() {
 }
 
 /* ============ CONTROL ============ */
-void trigger(SystemFaultReason reason) {
+void trigger(SystemFaultReason reason, uint32_t now) {
     /* Prevent re-triggering if already faulted */
     if (fault_active) {
         Comms::print.println(F("===================="));
@@ -79,7 +79,7 @@ void trigger(SystemFaultReason reason) {
     Comms::print.println(F("===================="));
 
     /* Immediate hardware halt */
-    MotorControl::immediate_brake();
+    MotorControl::immediate_brake(now);
     SafetyManager::refresh();
 }
 

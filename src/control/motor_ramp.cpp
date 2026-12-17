@@ -13,7 +13,7 @@
 /* ============ STATIC VARS ============ */
 static MotorSet cur = {0.0f, 0.0f, 0.0f, 0.0f};
 static MotorSet tgt = {0.0f, 0.0f, 0.0f, 0.0f};
-static uint32_t last_update_ms = millis();
+static uint32_t last_update_ms = 0;
 
 /* =============== INTERNAL HELPERS =============== */
 static float ramp_toward(
@@ -37,10 +37,10 @@ static float ramp_toward(
 /* =============== PUBLIC API =============== */
 namespace MotorRamp {
 
-void reset() {
+void reset(uint32_t now) {
     cur = {0.0f, 0.0f, 0.0f, 0.0f};
     tgt = {0.0f, 0.0f, 0.0f, 0.0f};
-    last_update_ms = millis();
+    last_update_ms = now;
 }
 
 void set_target(const MotorSet& target) {
@@ -50,19 +50,18 @@ void set_target(const MotorSet& target) {
     tgt.rr = constrain(target.rr, -1.0f, 1.0f);  // Clamp at the subsystem boundary
 }
 
-void snap_to_target() {
+void snap_to_target(uint32_t now) {
     cur = tgt;
-    last_update_ms = millis();
+    last_update_ms = now;
 }
 
-void update() {
+void update(uint32_t now) {
     if (RAMP_UP_TIME_MS <= 0 || RAMP_DOWN_TIME_MS <= 0) {
         cur = tgt;
-        last_update_ms = millis();
+        last_update_ms = now;
         return;
     }
 
-    uint32_t now = millis();
     uint32_t dt_ms = now - last_update_ms;
     if (dt_ms == 0) {
         return;

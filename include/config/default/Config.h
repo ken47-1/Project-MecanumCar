@@ -23,20 +23,20 @@
 #define ENABLE_AUTONOMOUS_MODE    0   // OFF by default – Requires OBSTACLE_AVOIDANCE + DIRECTIONAL_SCAN
 
 /* =============== COMMS =============== */
-constexpr unsigned long BAUD_RATE         = 9600;
-constexpr unsigned long USB_CDC_WAIT_MS   = 2000; // R4 boot wait for host
-constexpr uint8_t       RX_DRAIN_MAX      = 64;   // Max chars parsed per loop
+constexpr uint32_t BAUD_RATE       = 9600;
+constexpr uint32_t USB_CDC_WAIT_MS = 2000; // R4 boot wait for host
+constexpr uint8_t           RX_DRAIN_MAX    = 64;   // Max chars parsed per loop
 
 /* =============== INPUT =============== */
 
 /* ============ WATCHDOG ============ */
 /* App sends every 50ms ('X' on idle, motion command when active) */
 /* 150ms = 3 missed packets before INPUT_LOSS is asserted */
-constexpr unsigned long INPUT_WATCHDOG_TIMEOUT_MS = 150;
+constexpr uint32_t INPUT_WATCHDOG_TIMEOUT_MS = 150;
 
 /* ============ SPEED FEEDBACK ============ */
 /* Re-send *G (gauge) and *% (step mode) periodically, not only on change. */
-constexpr unsigned long SPEED_FEEDBACK_INTERVAL_MS = 2000;
+constexpr uint32_t SPEED_FEEDBACK_INTERVAL_MS = 2000;
 
 /* ============ SPEED AUTHORITY ============ */
 /* Speed is a scalar applied to normalized intent. Units are per-mille (0-1000). */
@@ -52,7 +52,7 @@ constexpr uint16_t SPEED_STEP_ROUGH  = 100;  // 10.0%
 constexpr uint16_t SPEED_STEP_NORMAL = 50;   // 5.0%
 constexpr uint16_t SPEED_STEP_FINE   = 10;   // 1.0%
 
-static_assert(SPEED_USER_MIN <= SPEED_USER_DEFAULT && SPEED_USER_DEFAULT <= SPEED_USER_MAX, 
+static_assert(SPEED_USER_MIN <= SPEED_USER_DEFAULT && SPEED_USER_DEFAULT <= SPEED_USER_MAX,
               "Default speed must be within min/max bounds");
 
 /* =============== CONTROL & DRIVE =============== */
@@ -87,14 +87,14 @@ constexpr float SD_MAX_SCALE       = 0.7f;   // At low speed
 static_assert(SD_MIN_SCALE < SD_MAX_SCALE, "SD_MIN_SCALE must be smaller than SD_MAX_SCALE");
 
 /* =============== KINEMATICS =============== */
-/* These values are required for odometry and encoder-based autonomous turns. 
+/* These values are required for odometry and encoder-based autonomous turns.
    If they are wrong, the robot will not drive straight or turn accurately. */
 
 /* Measure the wheel with calipers. Do not trust the spec sheet. */
-constexpr float WHEEL_DIAMETER_MM = 60.0f; 
+constexpr float WHEEL_DIAMETER_MM = 60.0f;
 
 /* Measure from the center of the left wheels to the center of the right wheels. */
-constexpr float TRACK_WIDTH_MM    = 150.0f; 
+constexpr float TRACK_WIDTH_MM    = 150.0f;
 
 /* =============== MOTORS & PID =============== */
 
@@ -112,7 +112,7 @@ constexpr float MOTOR_MAX_RPM_RL = 255.0f;
 constexpr float MOTOR_MAX_RPM_RR = 255.0f;
 
 /* ============ PID GAINS ============ */
-/* Default 0.0f = open-loop passthrough. 
+/* Default 0.0f = open-loop passthrough.
    Users must tune these after calibrating MOTOR_MAX_RPM. */
 constexpr float PID_KP[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 constexpr float PID_KI[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -123,16 +123,16 @@ constexpr uint16_t PID_PERIOD_MS      = 20;
 constexpr float    PID_DT_MAX         = 0.05f;
 
 /* Minimum output floor (motor deadband). 0.0f = disabled.
-   If motors stall at low PID outputs, use drive.py to find the minimum PWM 
+   If motors stall at low PID outputs, use drive.py to find the minimum PWM
    required to move the wheels from a standstill, and set it here (e.g., 0.10f). */
 constexpr float    PID_MIN_OUTPUT     = 0.0f;
 
 /* ============ ENCODERS ============ */
-/* How to calibrate: Mark a wheel with tape, reset the board, 
+/* How to calibrate: Mark a wheel with tape, reset the board,
    spin the wheel exactly 1 revolution by hand, and read Encoder::get_count(). */
-constexpr uint16_t ENCODER_TICKS_PER_REV = 20;
-constexpr uint32_t ENCODER_DEBOUNCE_US   = 50;
-constexpr uint16_t ENCODER_POLL_PERIOD_US= 250;  // AGTimer 4kHz (R4)
+constexpr uint16_t ENCODER_TICKS_PER_REV  = 20;
+constexpr uint32_t ENCODER_DEBOUNCE_US    = 50;
+constexpr uint16_t ENCODER_POLL_PERIOD_US = 250;  // AGTimer 4kHz (R4)
 
 /* ------ Encoder Stall Detection ------ */
 /* Time since last pulse before RPM is forced to 0.
@@ -141,9 +141,9 @@ constexpr uint32_t ENCODER_STALL_TIMEOUT_US = 500000;  // 500 ms
 constexpr float    PID_STALL_INTENT_MIN     = 0.3f;
 constexpr uint16_t PID_STALL_TICKS          = 25;
 
-static_assert(ENCODER_POLL_PERIOD_US < ENCODER_STALL_TIMEOUT_US, 
+static_assert(ENCODER_POLL_PERIOD_US < ENCODER_STALL_TIMEOUT_US,
               "Encoder poll rate must be faster than stall timeout");
-static_assert(PID_PERIOD_MS * 1000 < ENCODER_STALL_TIMEOUT_US, 
+static_assert(PID_PERIOD_MS * 1000 < ENCODER_STALL_TIMEOUT_US,
               "PID period must be faster than stall timeout");
 
 /* ------ Mode ------ */
@@ -155,18 +155,18 @@ static_assert(PID_PERIOD_MS * 1000 < ENCODER_STALL_TIMEOUT_US,
 
 /* Fallback distance (cm) used if a sensor times out or disconnects.
    Assumes the path is clear to prevent false stops on sensor failure. */
-constexpr uint16_t DISTANCE_FALLBACK_CM = 999; 
+constexpr uint16_t DISTANCE_FALLBACK_CM = 999;
 
 /* ============ OBSTACLE AVOIDANCE ============ */
-/* How long a zone stays active after the obstacle clears (ms). 
+/* How long a zone stays active after the obstacle clears (ms).
    Prevents rapid toggling at the threshold boundary. */
-constexpr unsigned long OA_CLEAR_HOLD_MS  = 200;    
+constexpr uint32_t OA_CLEAR_HOLD_MS = 200;
 
 /* Speed multiplier (0.0 to 1.0) applied when driving through a slow zone. */
-constexpr float         OA_SOFT_AUTHORITY = 0.5f;   
+constexpr float         OA_SOFT_AUTHORITY = 0.5f;
 
 /* --- Ultrasonic Thresholds --- */
-/* Tune these based on your robot's physical size and stopping distance. 
+/* Tune these based on your robot's physical size and stopping distance.
    Increase these values if the robot bumps into walls before stopping. */
 constexpr int FRONT_SLOW_ENTER_CM = 30;
 constexpr int FRONT_SLOW_EXIT_CM  = 35;
@@ -185,7 +185,7 @@ static_assert(REAR_STOP_ENTER_CM  < REAR_SLOW_ENTER_CM,  "STOP must be closer th
 /* Max range (cm) to wait for an echo. Lower = faster loop times, but less range. */
 constexpr uint16_t ULTRASONIC_MAX_DIST_CM = 90;
 
-/* EMA Filtering: Lower alpha = smoother but slower to react. 
+/* EMA Filtering: Lower alpha = smoother but slower to react.
    Higher alpha = faster response but noisier. (Recommended: 0.3 - 0.5) */
 constexpr float ULTRASONIC_EMA_ALPHA_FRONT = 0.35f;
 constexpr float ULTRASONIC_EMA_ALPHA_REAR  = 0.35f;
@@ -193,54 +193,54 @@ constexpr float ULTRASONIC_EMA_ALPHA_REAR  = 0.35f;
 /* ============ DIRECTIONAL SCAN ============ */
 /* Wait times (ms) for the servo to physically reach the angle before pinging.
    Increase if your servo is slow or heavy, decrease to speed up the scan. */
-constexpr unsigned long SCAN_SERVO_SETTLE_MS_45  = 200;
-constexpr unsigned long SCAN_SERVO_SETTLE_MS_90  = 300;
-constexpr unsigned long SCAN_SERVO_SETTLE_MS_135 = 500;
+constexpr uint32_t SCAN_SERVO_SETTLE_MS_45  = 200;
+constexpr uint32_t SCAN_SERVO_SETTLE_MS_90  = 300;
+constexpr uint32_t SCAN_SERVO_SETTLE_MS_135 = 500;
 
 /* ============ BATTERY MONITORING ============ */
 /* 10-bit Arduino ADC = 1023. Logic level = 5.0V. */
 constexpr float ADC_RESOLUTION  = 1023.0f;
 constexpr float ADC_REF_VOLTAGE = 5.0f;
 
-/* Change these to match your battery chemistry. 
+/* Change these to match your battery chemistry.
    (Defaults are for a 2S Li-Ion pack). 3S LiPo is ~9.0V - 12.6V. */
 constexpr float BATTERY_WARNING_VOLTAGE  = 7.0f;
 constexpr float BATTERY_CRITICAL_VOLTAGE = 6.0f;
-constexpr float BATTERY_CRITICAL_BUFFER  = 0.3f; 
+constexpr float BATTERY_CRITICAL_BUFFER  = 0.3f;
 
 /* EMA smoothing for voltage. Lower = smoother but slower to react. */
-constexpr float BATTERY_EMA_ALPHA      = 0.1f;   
+constexpr float BATTERY_EMA_ALPHA      = 0.1f;
 /* How fast the tracked minimum voltage recovers (V/s) when unloaded. */
-constexpr float BATTERY_MIN_DECAY_RATE = 0.01f;  
+constexpr float BATTERY_MIN_DECAY_RATE = 0.01f;
 
 /* How often to send battery telemetry (*V and *M frames). */
-constexpr unsigned long BATTERY_REPORT_INTERVAL_MS   = 2000;
+constexpr uint32_t BATTERY_REPORT_INTERVAL_MS   = 2000;
 /* Cooldowns to prevent spamming the app with warnings. */
-constexpr unsigned long BATTERY_WARNING_COOLDOWN_MS  = 10000;
-constexpr unsigned long BATTERY_CRITICAL_COOLDOWN_MS = 5000;
+constexpr uint32_t BATTERY_WARNING_COOLDOWN_MS  = 10000;
+constexpr uint32_t BATTERY_CRITICAL_COOLDOWN_MS = 5000;
 
 /* =============== AUTONOMY =============== */
 
 /* Forward speed cap in autonomous mode (per-mille). 600 = 60%. */
-constexpr uint16_t AUTO_SPEED         = 600;  
+constexpr uint16_t AUTO_SPEED         = 600;
 /* Escape/reverse speed cap in autonomous mode. */
-constexpr uint16_t AUTO_REVERSE_SPEED = 300;  
+constexpr uint16_t AUTO_REVERSE_SPEED = 300;
 
 /* How long to reverse when escaping a collision (ms). */
-constexpr unsigned long AUTO_BACKUP_MS      = 500;
+constexpr uint32_t AUTO_BACKUP_MS     = 500;
 /* How long to wait when completely stuck before trying again. */
-constexpr unsigned long AUTO_RETRY_WAIT_MS  = 2000;
+constexpr uint32_t AUTO_RETRY_WAIT_MS = 2000;
 /* Max attempts to escape before giving up and stopping. */
-constexpr uint8_t       STUCK_MAX_RETRIES   = 5;
+constexpr uint8_t           STUCK_MAX_RETRIES  = 5;
 
-/* Speed cap for autonomous spins (per-mille). 
+/* Speed cap for autonomous spins (per-mille).
    Kept low to reduce kinetic energy near walls. */
 constexpr uint16_t AUTO_SPIN_SPEED = 400; // 40%
 
 /* Timeout for the servo sweep. Triggers SENSOR_FAIL if the servo jams. */
-constexpr unsigned long AUTO_SWEEP_TIMEOUT_MS = 3000; 
+constexpr uint32_t AUTO_SWEEP_TIMEOUT_MS = 3000;
 
-/* Fallback spin times (ms) if encoders are disabled. 
+/* Fallback spin times (ms) if encoders are disabled.
    If encoders are enabled, the robot uses odometry ticks instead. */
 constexpr uint16_t AUTO_SPIN_DIAGONAL_MS = 500;   // 45 degrees
 constexpr uint16_t AUTO_SPIN_SIDE_MS     = 1000;  // 90 degrees

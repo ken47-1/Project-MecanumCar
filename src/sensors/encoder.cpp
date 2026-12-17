@@ -99,7 +99,7 @@ ISR(PCINT2_vect) {
 /* =============== PUBLIC API =============== */
 namespace Encoder {
 
-void init() {
+void init(uint32_t now) {
     for (uint8_t i = 0; i < 4; i++) {
         pinMode(PINS[i], INPUT_PULLUP);
         last_pin_state[i] = digitalRead(PINS[i]);
@@ -109,7 +109,7 @@ void init() {
     AGTimer.init(ENCODER_POLL_PERIOD_US, poll_all);
     if (!AGTimer.start()) {
         Comms::system.println(F("Encoder: AGTimer failed to start"));
-        SystemFault::trigger(SystemFaultReason::INTERNAL_ERROR);
+        SystemFault::trigger(SystemFaultReason::INTERNAL_ERROR, now);
         return;
     }
 #else

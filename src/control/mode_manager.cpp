@@ -35,14 +35,14 @@ void init() {
 }
 
 /* ============ STATE ============ */
-void set(DriveMode mode) {
+void set(DriveMode mode, uint32_t now) {
     if (mode == current_mode) {
         return;
     }
 
     current_mode = mode;
 
-    MotorControl::immediate_brake();
+    MotorControl::immediate_brake(now);
 
     if (mode == DriveMode::AUTONOMOUS) {
         AutonomousController::reset();

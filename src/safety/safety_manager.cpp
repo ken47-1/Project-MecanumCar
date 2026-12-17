@@ -27,14 +27,14 @@ namespace SafetyManager {
 /* =============== INTERNAL STATE =============== */
 /* ============ STATIC VARS ============ */
 static SafetyState current_state   = SAFETY_CLEAR;
-static unsigned long last_decay_ms = 0;
+static uint32_t last_decay_ms = 0;
 static bool input_loss_active      = false;
 static bool connection_loss_active = false;
 
 /* ============ BATTERY TRACKING ============ */
 static float min_voltage_seen = BATTERY_VOLTAGE_MAX;
-static unsigned long last_warning_ms = 0;
-static unsigned long last_critical_ms = 0;
+static uint32_t last_warning_ms = 0;
+static uint32_t last_critical_ms = 0;
 
 /* ============ ESTOP EDGE ============ */
 static bool last_estop = false;
@@ -64,8 +64,8 @@ static void log_transition(SafetyState s) {
 
 /* =============== PUBLIC API =============== */
 /* ============ LIFECYCLE ============ */
-void init() {
-    last_decay_ms = millis();
+void init(uint32_t now) {
+    last_decay_ms = now;
     input_loss_active = false;
     connection_loss_active = false;
     min_voltage_seen = 10.0f;
@@ -76,14 +76,13 @@ void init() {
 }
 
 /* ============ LOGIC ============ */
-void update() {
+void update(uint32_t now) {
     bool estop_active = SystemFault::active();
 
     #if ENABLE_BATTERY_MONITOR
         float v = BatteryVoltage::get_voltage();
         
         // Recover upward at BATTERY_MIN_DECAY_RATE (V/s).
-        unsigned long now = millis();
         float dt = (now - last_decay_ms) / 1000.0f;
         last_decay_ms = now;
         
@@ -93,7 +92,7 @@ void update() {
         
         if (min_voltage_seen < BATTERY_CRITICAL_VOLTAGE && !estop_active) {
             // SystemFault::trigger will print the banner and halt motors
-            SystemFault::trigger(SystemFaultReason::BATTERY_CRITICAL);
+            SystemFault::trigger(SystemFaultReason::BATTERY_CRITICAL, now);
         }
         else if (v < BATTERY_CRITICAL_VOLTAGE + BATTERY_CRITICAL_BUFFER) {
             if (now - last_critical_ms >= BATTERY_CRITICAL_COOLDOWN_MS) {

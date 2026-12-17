@@ -64,9 +64,9 @@ bool is_low() {
     return get_voltage() < BATTERY_WARNING_VOLTAGE;
 }
 
-void report() {
-    static unsigned long last_report = 0;
-    if (millis() - last_report >= BATTERY_REPORT_INTERVAL_MS) {
+void report(uint32_t now) {
+    static uint32_t last_report = 0;
+    if (now - last_report >= BATTERY_REPORT_INTERVAL_MS) {
 
         float v   = get_voltage();
         float min = SafetyManager::get_min_voltage();
@@ -81,7 +81,7 @@ void report() {
         snprintf(buf, sizeof(buf), "*M%.2fV*", (double)min);
         Comms::print.println(buf);
     
-        last_report = millis();
+        last_report = now;
     }
 }
 

@@ -18,13 +18,13 @@ public:
     explicit InputWatchdog(uint32_t timeout_ms);
 
     /* ============ Control ============ */
-    void feed();
-    void reset();
-    void enable(bool state);
-    void update();
+    void feed(uint32_t now);
+    void reset(uint32_t now);
+    void enable(bool state, uint32_t now);
+    void update(uint32_t now);
 
     /* ============ Status ============ */
-    bool is_expired() const;
+    bool is_expired(uint32_t now) const;
 
 private:
     uint32_t _timeout_ms;
@@ -39,11 +39,11 @@ private:
 class InputWatchdog {
 public:
     explicit InputWatchdog(uint32_t) {}
-    void feed() {}
-    void reset() {}
-    void enable(bool) {}
-    void update() {}
-    bool is_expired() const { return false; }
+    void feed(uint32_t) {}
+    void reset(uint32_t) {}
+    void enable(bool, uint32_t) {}
+    void update(uint32_t) {}
+    bool is_expired(uint32_t) const { return false; }
 };
 
 #endif // ENABLE_INPUT_WATCHDOG

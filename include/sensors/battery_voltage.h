@@ -12,7 +12,7 @@
 namespace BatteryVoltage {
     float get_voltage();
     bool is_low();
-    void report();
+    void report(uint32_t now);
     void clear_sample();
 }
 
@@ -22,7 +22,7 @@ namespace BatteryVoltage {
 namespace BatteryVoltage {
     inline float get_voltage() { return BATTERY_VOLTAGE_MAX; }
     inline bool is_low() { return false; }
-    inline void report() {}
+    inline void report(uint32_t) {}
     inline void clear_sample() {}
 }
 
