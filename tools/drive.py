@@ -2,9 +2,11 @@
 """
 Keyboard driver for Project MecanumCar over Bluetooth serial.
 
-Sends motion commands to the HC-05/HC-06 at 25 Hz and auto-releases
-when the key is no longer held. Uses GetAsyncKeyState so press-and-hold
-works without OS key-repeat delay.
+Streams a command to the HC-05/HC-06 every 50 ms. Motion keys stream while
+held; X streams when idle; B streams while held. X and B are continuous
+commands, so they are streamed, not latched.
+
+Uses GetAsyncKeyState so press-and-hold works without OS key-repeat delay.
 
 Fixes:
   1. Drains the console input buffer so keys do not leak to the shell prompt.
@@ -15,12 +17,14 @@ Usage:
     python drive.py COM5
     python drive.py COM5 --baud 9600
     python drive.py COM5 --quiet
+    python drive.py COM5 --no-timestamps
 
 Keys (hold for continuous motion, combine freely):
     W A S D     forward, strafe left, backward, strafe right
     Q E Z C     diagonals (FL, FR, BL, BR)
-    J L         spin CCW / CW
-    SPACE       stop (overrides any motion key)
+    I J K L     forward, spin CCW, backward, spin CW
+    SPACE       soft stop (hold, streams X; overrides motion)
+    B           short-brake / hard stop (hold, streams B; overrides SPACE)
 
 System (one-shot):
     1           manual mode
@@ -46,16 +50,12 @@ Log channels (hold SHIFT, tap a letter):
 Log levels (hold SHIFT, tap a digit):
     SHIFT + 1/2/3/4             toggle D/I/W/E level
 
-Watchdog test:
-    ` (backquote)               drop heartbeat for 500 ms
-
 Quit:
     ESC                         sends stop, closes port
 """
 
 import argparse
 import ctypes
-import shutil
 import sys
 import time
 import threading
@@ -73,19 +73,17 @@ if WINDOWS:
     VK = {
         'W': 0x57, 'A': 0x41, 'S': 0x53, 'D': 0x44,
         'Q': 0x51, 'E': 0x45, 'Z': 0x5A, 'C': 0x43,
-        'J': 0x4A, 'L': 0x4C,
-        'SPACE': 0x20, 'ONE': 0x31, 'TWO':   0x32,
+        'I': 0x49, 'J': 0x4A, 'K': 0x4B, 'L': 0x4C,
+        'SPACE': 0x20, 'B': 0x42,
+        'ONE': 0x31, 'TWO':   0x32,
         'THREE': 0x33, 'FOUR': 0x34,
         'T': 0x54, 'P': 0x50,
         'F1': 0x70, 'F2': 0x71,
-        'TICK': 0xC0,
-        'PLUS':  0xBB,
-        'MINUS': 0xBD,
+        'PLUS':  0xBB, 'MINUS': 0xBD,
         'R': 0x52, 'N': 0x4E, 'F': 0x46,
         'SHIFT': 0x10,
-        'G':     0x47,
-        'I':     0x49,
-        'M':     0x4D,
+        'G': 0x47,
+        'M': 0x4D,
         'ESC': 0x1B,
     }
 else:
@@ -107,7 +105,7 @@ LOG_SPECIAL = {
 MOTION_KEYS = [
     ('W', 'W'), ('A', 'A'), ('S', 'S'), ('D', 'D'),
     ('Q', 'Q'), ('E', 'E'), ('Z', 'Z'), ('C', 'C'),
-    ('J', 'J'), ('L', 'L'),
+    ('I', 'W'), ('J', 'J'), ('K', 'S'), ('L', 'L'),
 ]
 
 ONESHOTS = {
@@ -126,39 +124,65 @@ ONESHOTS = {
 
 EDGE_ONLY = set(ONESHOTS.keys())
 
-HEARTBEAT_MS = 40
-POLL_MS = 20
+TX_INTERVAL_MS = 50
+KEY_POLL_MS = 20
 
 CONTROLS_TEXT = """\
 ================================================================================
-  MOTION:  W A S D   Q E Z C   J L    |    SPACE stop    |    ESC quit
-  MODE:    1 Manual   2 Autonomous   T Arc turn   P PID
-  SPEED:   = / -     STEP: R / N / F
-  SAFETY:  F1 E-stop    F2 Reset    ` Watchdog drop
-  LOG:     Shift + C I M R P S F W G   channels   Shift + 1 2 3 4   levels
+  MOTION:  W A S D   Q E Z C   I J K L    |    SPACE soft stop   B hard stop
+  MODE:    1 Manual   2 Autonomous        |    T Arc turn   P PID
+  SPEED:   = / -     STEP: R / N / F      |    SAFETY:  F1 E-stop    F2 Reset
+  LOG:     Shift + C I M R P S F W G = channels / Shift + 1 2 3 4 = levels
+  QUIT:    ESC
 ================================================================================
 """
 
 class Driver:
-    def __init__(self, port, baud, quiet):
-        self.ser = serial.Serial(port, baud, timeout=0, write_timeout=0.1)
+    def __init__(self, port, baud, quiet, timestamps):
         self.quiet = quiet
+        self.timestamps = timestamps
         self.lock = threading.Lock()
         self.active_keys = 'X'
         self.pending_oneshots = []
         self.stop = False
-        self._drop_until = 0.0
-        self._sent_stop = False
+        self._tx_thread = None
 
-        # Terminal layout
-        self.term_size = shutil.get_terminal_size()
-        self.scroll_start = 9  # Line where telemetry begins
-        self.scroll_end = self.term_size.lines - 1
+        # Terminal layout — validate console before touching the serial port
+        self.scroll_start = 8
+        self.scroll_end = self._visible_rows() - 1
+
+        self.ser = serial.Serial(port, baud, timeout=0, write_timeout=0.1)
 
     def _pressed(self, name):
         if not WINDOWS:
             return False
         return ctypes.windll.user32.GetAsyncKeyState(VK[name]) & 0x8000 != 0
+
+    def _visible_rows(self):
+        """Return the number of visible rows in the console window."""
+        class COORD(ctypes.Structure):
+            _fields_ = [("X", ctypes.c_short), ("Y", ctypes.c_short)]
+
+        class SMALL_RECT(ctypes.Structure):
+            _fields_ = [
+                ("Left", ctypes.c_short), ("Top", ctypes.c_short),
+                ("Right", ctypes.c_short), ("Bottom", ctypes.c_short),
+            ]
+
+        class CONSOLE_SCREEN_BUFFER_INFO(ctypes.Structure):
+            _fields_ = [
+                ("dwSize", COORD),
+                ("dwCursorPosition", COORD),
+                ("wAttributes", ctypes.c_ushort),
+                ("srWindow", SMALL_RECT),
+                ("dwMaximumWindowSize", COORD),
+            ]
+
+        info = CONSOLE_SCREEN_BUFFER_INFO()
+        handle = ctypes.windll.kernel32.GetStdHandle(-11)
+        if not ctypes.windll.kernel32.GetConsoleScreenBufferInfo(handle, ctypes.byref(info)):
+            raise OSError("GetConsoleScreenBufferInfo failed; no console window")
+        return info.srWindow.Bottom - info.srWindow.Top + 1
 
     def _drain_stdin(self):
         """Consume console input buffer so keystrokes do not appear on the prompt."""
@@ -183,7 +207,7 @@ class Driver:
         if WINDOWS:
             # Reset scroll region and move cursor to bottom
             sys.stdout.write("\033[r")
-            sys.stdout.write(f"\033[{self.term_size.lines};1H\n")
+            sys.stdout.write(f"\033[{self._visible_rows()};1H\n")
             sys.stdout.flush()
 
     def _keyboard_poll(self):
@@ -197,6 +221,8 @@ class Driver:
 
             if shift:
                 keys = 'X'
+            elif self._pressed('B'):
+                keys = 'B'
             elif self._pressed('SPACE'):
                 keys = 'X'
             else:
@@ -230,46 +256,27 @@ class Driver:
                             self.pending_oneshots.append(('cmd', ONESHOTS[name]))
                     prev[name] = now
 
-            now = self._pressed('TICK')
-            if now and not prev.get('TICK', False):
-                self._drop_until = time.monotonic() + 0.5
-                with self.lock:
-                    self.pending_oneshots.append(('log', "[TEST] heartbeat dropped 500 ms"))
-            prev['TICK'] = now
-
             now = self._pressed('ESC')
             if now and not prev.get('ESC', False):
                 with self.lock:
                     self.pending_oneshots.append(('quit', None))
             prev['ESC'] = now
 
-            time.sleep(POLL_MS / 1000.0)
+            time.sleep(KEY_POLL_MS / 1000.0)
 
-    def _heartbeat(self):
+    def _tx_loop(self):
         while not self.stop:
-            if time.monotonic() < self._drop_until:
-                time.sleep(0.01)
-                continue
             with self.lock:
                 keys = self.active_keys
                 oneshots = self.pending_oneshots
                 self.pending_oneshots = []
 
-            payload = b""
-            
-            if keys != 'X':
-                payload += keys.encode('ascii')
-                self._sent_stop = False
-            elif not self._sent_stop:
-                payload += b'X'
-                self._sent_stop = True
+            payload = keys.encode('ascii')
 
             for kind, cmd in oneshots:
                 if kind == 'quit':
                     self.stop = True
                     break
-                elif kind == 'log':
-                    print(cmd, flush=True)
                 else:
                     payload += cmd.encode('ascii')
 
@@ -284,7 +291,7 @@ class Driver:
             if self.stop:
                 return
 
-            time.sleep(HEARTBEAT_MS / 1000.0)
+            time.sleep(TX_INTERVAL_MS / 1000.0)
 
     def _reader(self):
         buf = b''
@@ -301,16 +308,22 @@ class Driver:
                 text = line.decode('ascii', errors='ignore').strip()
                 if not text or self.quiet:
                     continue
-                
-                # Print inside the scroll region
-                print(text, flush=True)
+
+                if self.timestamps:
+                    now = time.time()
+                    stamp = time.strftime('%H:%M:%S', time.localtime(now))
+                    ms = int((now % 1) * 1000)
+                    print(f"[{stamp}.{ms:03d}] {text}", flush=True)
+                else:
+                    print(text, flush=True)
 
     def run(self):
         self._setup_terminal()
         
+        self._tx_thread = threading.Thread(target=self._tx_loop, daemon=True)
         threads = [
             threading.Thread(target=self._drain_stdin, daemon=True),
-            threading.Thread(target=self._heartbeat, daemon=True),
+            self._tx_thread,
             threading.Thread(target=self._reader, daemon=True),
             threading.Thread(target=self._keyboard_poll, daemon=True),
         ]
@@ -327,7 +340,8 @@ class Driver:
 
     def _shutdown(self):
         self.stop = True
-        time.sleep(0.2)
+        if self._tx_thread is not None:
+            self._tx_thread.join(timeout=1.0)
         self._restore_terminal()
         try:
             for _ in range(3):
@@ -344,6 +358,12 @@ def main():
     ap.add_argument('--baud', type=int, default=9600)
     ap.add_argument('--quiet', action='store_true',
                     help='Suppress incoming telemetry')
+    ap.add_argument('--timestamps', dest='timestamps',
+                    action='store_true', default=True,
+                    help='Prefix telemetry lines with a timestamp (default: on)')
+    ap.add_argument('--no-timestamps', dest='timestamps',
+                    action='store_false',
+                    help='Disable timestamps on telemetry lines')
     args = ap.parse_args()
 
     if not WINDOWS:
@@ -351,7 +371,7 @@ def main():
         sys.exit(1)
 
     try:
-        drv = Driver(args.port, args.baud, args.quiet)
+        drv = Driver(args.port, args.baud, args.quiet, args.timestamps)
     except serial.SerialException as e:
         print(f"Could not open {args.port}: {e}", file=sys.stderr)
         sys.exit(1)
@@ -360,3 +380,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+    
