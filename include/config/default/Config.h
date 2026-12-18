@@ -25,7 +25,7 @@
 /* =============== COMMS =============== */
 constexpr uint32_t BAUD_RATE       = 9600;
 constexpr uint32_t USB_CDC_WAIT_MS = 2000; // R4 boot wait for host
-constexpr uint8_t           RX_DRAIN_MAX    = 64;   // Max chars parsed per loop
+constexpr uint8_t  RX_DRAIN_MAX    = 64;   // Max chars parsed per loop
 
 /* =============== INPUT =============== */
 
@@ -94,13 +94,12 @@ static_assert(SD_MIN_SCALE < SD_MAX_SCALE, "SD_MIN_SCALE must be smaller than SD
 constexpr float WHEEL_DIAMETER_MM = 60.0f;
 
 /* Measure from the center of the left wheels to the center of the right wheels. */
-constexpr float TRACK_WIDTH_MM    = 150.0f;
+constexpr float TRACK_WIDTH_MM    = 140.0f;
 
 /* =============== MOTORS & PID =============== */
 
 /* ============ MOTOR OUTPUT ============ */
-constexpr uint16_t PWM_MAX           = 4095;   // AFMS V2 (12-bit)
-// constexpr uint16_t PWM_MAX           = 255;    // AFMS V1 (8-bit)
+constexpr uint16_t PWM_MAX           = 4095;   // 12-bit
 constexpr float MOTOR_SIGN_DEADBAND  = 0.01f;  // For direction state
 constexpr float MOTOR_STOP_THRESHOLD = 0.05f;  // Ramp stop threshold
 
