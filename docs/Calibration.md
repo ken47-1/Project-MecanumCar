@@ -12,16 +12,16 @@ Measure the encoder ticks for one full wheel revolution.
 4. Reset the board.
 5. Spin the marked wheel by hand exactly one revolution.
 6. Read the count.
-7. Set `ENCODER_TICKS_PER_REV` in `Config.h` to the measured count.
+7. Set `ENCODER_TICKS_PER_REV` in `HardwareConfig.h` to the measured count.
 
 ## 2. Calibrate Kinematics
 
 Measure the physical dimensions of the chassis. The odometry module uses these values.
 
 1. Use calipers to measure the exact diameter of one wheel in millimeters.
-2. Set `WHEEL_DIAMETER_MM` in `Config.h` to this value. Do not use the manufacturer specification.
+2. Set `WHEEL_DIAMETER_MM` in `HardwareConfig.h` to this value. Do not use the manufacturer specification.
 3. Measure the distance from the center of the left wheels to the center of the right wheels.
-4. Set `TRACK_WIDTH_MM` in `Config.h` to this value.
+4. Set `TRACK_WIDTH_MM` in `HardwareConfig.h` to this value.
 
 ## 3. Calibrate Motor Limits
 
@@ -33,7 +33,7 @@ Measure the maximum speed of each motor.
 4. Drive the robot forward at 100% speed for 3 seconds.
 5. Read the `[D][PID ] FL=... FR=... RL=... RR=...` output.
 6. Note the steady-state RPM for each wheel.
-7. Set `MOTOR_MAX_RPM_FL`, `MOTOR_MAX_RPM_FR`, `MOTOR_MAX_RPM_RL`, and `MOTOR_MAX_RPM_RR` in `Config.h` to the measured values.
+7. Set `MOTOR_MAX_RPM_FL`, `MOTOR_MAX_RPM_FR`, `MOTOR_MAX_RPM_RL`, and `MOTOR_MAX_RPM_RR` in `HardwareConfig.h` to the measured values.
 
 ## 4. Calibrate PID
 
@@ -62,5 +62,5 @@ Update the limits if you use a different battery chemistry (for example, 3S LiPo
 1. Check the resistor values on your voltage sensor module.
 2. Calculate the divider ratio: `(R1 + R2) / R2`.
 3. Set `BATTERY_DIVIDER_RATIO` in `HardwareConfig.h`.
-4. Set `BATTERY_VOLTAGE_MIN` and `BATTERY_VOLTAGE_MAX` to the safe limits of your pack.
+4. Set `BATTERY_VOLTAGE_MIN` and `BATTERY_VOLTAGE_MAX` in `HardwareConfig.h` to the safe limits of your pack.
 5. Set `BATTERY_CRITICAL_VOLTAGE` and `BATTERY_WARNING_VOLTAGE` in `Config.h` to your alert thresholds.

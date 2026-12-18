@@ -86,33 +86,15 @@ constexpr float SD_MAX_SCALE       = 0.7f;   // At low speed
 
 static_assert(SD_MIN_SCALE < SD_MAX_SCALE, "SD_MIN_SCALE must be smaller than SD_MAX_SCALE");
 
-/* =============== KINEMATICS =============== */
-/* These values are required for odometry and encoder-based autonomous turns.
-   If they are wrong, the robot will not drive straight or turn accurately. */
-
-/* Measure the wheel with calipers. Do not trust the spec sheet. */
-constexpr float WHEEL_DIAMETER_MM = 60.0f;
-
-/* Measure from the center of the left wheels to the center of the right wheels. */
-constexpr float TRACK_WIDTH_MM    = 140.0f;
-
 /* =============== MOTORS & PID =============== */
 
 /* ============ MOTOR OUTPUT ============ */
-constexpr uint16_t PWM_MAX           = 4095;   // 12-bit
 constexpr float MOTOR_SIGN_DEADBAND  = 0.01f;  // For direction state
 constexpr float MOTOR_STOP_THRESHOLD = 0.05f;  // Ramp stop threshold
 
-/* ============ PER-WHEEL SPEED CEILING ============ */
-/* Placeholder 255.0f. Measure exact physical limits with tools/drive.py. */
-constexpr float MOTOR_MAX_RPM_FL = 255.0f;
-constexpr float MOTOR_MAX_RPM_FR = 255.0f;
-constexpr float MOTOR_MAX_RPM_RL = 255.0f;
-constexpr float MOTOR_MAX_RPM_RR = 255.0f;
-
 /* ============ PID GAINS ============ */
 /* Default 0.0f = open-loop passthrough.
-   Users must tune these after calibrating MOTOR_MAX_RPM. */
+   Tune per docs/Calibration.md §4.2. */
 constexpr float PID_KP[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 constexpr float PID_KI[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 constexpr float PID_KD[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -122,16 +104,11 @@ constexpr uint16_t PID_PERIOD_MS      = 20;
 constexpr float    PID_DT_MAX         = 0.05f;
 
 /* Minimum output floor (motor deadband). 0.0f = disabled.
-   If motors stall at low PID outputs, use drive.py to find the minimum PWM
-   required to move the wheels from a standstill, and set it here (e.g., 0.10f). */
+   Find per docs/Calibration.md §4.1. */
 constexpr float    PID_MIN_OUTPUT     = 0.0f;
 
 /* ============ ENCODERS ============ */
-/* How to calibrate: Mark a wheel with tape, reset the board,
-   spin the wheel exactly 1 revolution by hand, and read Encoder::get_count(). */
-constexpr uint16_t ENCODER_TICKS_PER_REV  = 20;
-constexpr uint32_t ENCODER_DEBOUNCE_US    = 50;
-constexpr uint16_t ENCODER_POLL_PERIOD_US = 250;  // AGTimer 4kHz (R4)
+constexpr uint32_t ENCODER_DEBOUNCE_US = 50;
 
 /* ------ Encoder Stall Detection ------ */
 /* Time since last pulse before RPM is forced to 0.
@@ -140,10 +117,10 @@ constexpr uint32_t ENCODER_STALL_TIMEOUT_US = 500000;  // 500 ms
 constexpr float    PID_STALL_INTENT_MIN     = 0.3f;
 constexpr uint16_t PID_STALL_TICKS          = 25;
 
+#if ENABLE_ENCODERS
 static_assert(ENCODER_POLL_PERIOD_US < ENCODER_STALL_TIMEOUT_US,
               "Encoder poll rate must be faster than stall timeout");
-static_assert(PID_PERIOD_MS * 1000 < ENCODER_STALL_TIMEOUT_US,
-              "PID period must be faster than stall timeout");
+#endif
 
 /* ------ Mode ------ */
 /* 1 = closed loop (PID active), 0 = open loop.
@@ -162,7 +139,7 @@ constexpr uint16_t DISTANCE_FALLBACK_CM = 999;
 constexpr uint32_t OA_CLEAR_HOLD_MS = 200;
 
 /* Speed multiplier (0.0 to 1.0) applied when driving through a slow zone. */
-constexpr float         OA_SOFT_AUTHORITY = 0.5f;
+constexpr float OA_SOFT_AUTHORITY = 0.5f;
 
 /* --- Ultrasonic Thresholds --- */
 /* Tune these based on your robot's physical size and stopping distance.
@@ -197,12 +174,9 @@ constexpr uint32_t SCAN_SERVO_SETTLE_MS_90  = 300;
 constexpr uint32_t SCAN_SERVO_SETTLE_MS_135 = 500;
 
 /* ============ BATTERY MONITORING ============ */
-/* 10-bit Arduino ADC = 1023. Logic level = 5.0V. */
-constexpr float ADC_RESOLUTION  = 1023.0f;
-constexpr float ADC_REF_VOLTAGE = 5.0f;
-
-/* Change these to match your battery chemistry.
-   (Defaults are for a 2S Li-Ion pack). 3S LiPo is ~9.0V - 12.6V. */
+/* Alert thresholds. Calibrate per docs/Calibration.md §5.
+   Defaults are for a 2S Li-Ion pack. 3S LiPo is ~9.0V - 12.6V.
+   Physical pack range lives in HardwareConfig.h. */
 constexpr float BATTERY_WARNING_VOLTAGE  = 7.0f;
 constexpr float BATTERY_CRITICAL_VOLTAGE = 6.0f;
 constexpr float BATTERY_CRITICAL_BUFFER  = 0.3f;
@@ -230,7 +204,7 @@ constexpr uint32_t AUTO_BACKUP_MS     = 500;
 /* How long to wait when completely stuck before trying again. */
 constexpr uint32_t AUTO_RETRY_WAIT_MS = 2000;
 /* Max attempts to escape before giving up and stopping. */
-constexpr uint8_t           STUCK_MAX_RETRIES  = 5;
+constexpr uint8_t  STUCK_MAX_RETRIES  = 5;
 
 /* Speed cap for autonomous spins (per-mille).
    Kept low to reduce kinetic energy near walls. */
