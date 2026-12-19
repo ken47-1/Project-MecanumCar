@@ -436,7 +436,7 @@ def main():
         drv = Driver(args.port, args.baud, args.quiet, args.timestamps,
                      log_file=args.log_file)
     except serial.SerialException as e:
-        print(f"Could not open {args.port}: {e}", file=sys.stderr)
+        print(f"{e}", file=sys.stderr)
         sys.exit(1)
     except OSError as e:
         print(f"Could not initialize: {e}", file=sys.stderr)
