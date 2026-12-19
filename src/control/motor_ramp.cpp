@@ -24,7 +24,7 @@ static float ramp_toward(
 ) {
     float delta = target - current;
 
-    // Decelerating = moving toward zero (magnitudes getting smaller)
+    /* Decelerating = moving toward zero (magnitudes getting smaller) */
     bool decelerating = (fabsf(target) < fabsf(current));
     float limit = decelerating ? max_down_delta : max_up_delta;
 
@@ -73,7 +73,7 @@ void update(uint32_t now) {
 
     float dt_sec = dt_ms * 0.001f;
 
-    // max allowed intent change this update
+    /* max allowed intent change this update */
     float max_up_delta =
         dt_sec / (RAMP_UP_TIME_MS * 0.001f);
 

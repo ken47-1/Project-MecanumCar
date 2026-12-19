@@ -17,8 +17,6 @@
 /* ============ CORE ============ */
 #include <Arduino.h>
 
-namespace DirectionalScan {
-
 /* =============== INTERNAL STATE =============== */
 /* ============ TRACKING STATE ============ */
 static bool     held = false;
@@ -39,7 +37,7 @@ static uint8_t     sweep_step     = 0;
 static uint32_t    sweep_timer_ms = 0;
 static SweepResult sweep_result   = {};
 
-// Sweep order: FRONT -> FRONT_LEFT -> FRONT_RIGHT -> LEFT -> RIGHT
+/* Sweep order: FRONT -> FRONT_LEFT -> FRONT_RIGHT -> LEFT -> RIGHT */
 static const ScanDir SWEEP_DIRS[] = {
     ScanDir::FRONT,
     ScanDir::FRONT_LEFT,
@@ -98,6 +96,8 @@ static uint16_t* result_slot(uint8_t step) {
 }
 
 /* =============== PUBLIC API =============== */
+namespace DirectionalScan {
+
 /* ============ LIFECYCLE ============ */
 void reset() {
     active_dir       = ScanDir::FRONT;

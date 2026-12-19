@@ -24,6 +24,9 @@
 #include <Arduino.h>
 
 /* =============== INTERNAL STATE =============== */
+/* ============ FORWARD DECLS ============ */
+static inline void accept_edge(uint8_t idx);
+
 /* ============ PIN MAP ============ */
 static const uint8_t PINS[4] = {
     ENCODER_FL_PIN,
@@ -38,6 +41,9 @@ static volatile uint32_t last_edge_us[4]   = {0, 0, 0, 0};
 static volatile uint32_t period_us[4]      = {0, 0, 0, 0};
 static volatile int8_t   dir_state[4]      = {0, 0, 0, 0};
 static volatile uint8_t  last_pin_state[4] = {1, 1, 1, 1};
+#ifndef BOARD_UNO_R4
+static volatile uint8_t  last_pind = 0;
+#endif
 
 /* =============== INTERNAL HELPERS =============== */
 static inline void accept_edge(uint8_t idx) {
@@ -58,7 +64,7 @@ static inline void accept_edge(uint8_t idx) {
     total[idx]    += dir_state[idx];
 }
 
-/* =============== ISR =============== */
+/* ============ CALLBACKS ============ */
 #ifdef BOARD_UNO_R4
 
 static void poll_all() {
@@ -72,8 +78,6 @@ static void poll_all() {
 }
 
 #else
-
-static volatile uint8_t last_pind = 0;
 
 ISR(PCINT2_vect) {
     uint8_t pind    = PIND;

@@ -26,11 +26,11 @@ namespace BatteryVoltage {
 /* ============ STATIC VARS ============ */
 static float filtered_voltage = 0.0f;
 static bool initialized = false;
+static bool sampled = false;
+static uint32_t last_report = 0;
 
 /* =============== INTERNAL HELPERS =============== */
 /* ============ FILTERING ============ */
-static bool sampled = false;
-
 static void sample() {
     if (sampled) {
         return;
@@ -65,7 +65,6 @@ bool is_low() {
 }
 
 void report(uint32_t now) {
-    static uint32_t last_report = 0;
     if (now - last_report >= BATTERY_REPORT_INTERVAL_MS) {
 
         float v   = get_voltage();

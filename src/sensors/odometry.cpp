@@ -13,8 +13,6 @@
 /* ============ CORE ============ */
 #include <Arduino.h>
 
-namespace Odometry {
-
 /* =============== INTERNAL STATE =============== */
 static Pose current_pose = {0.0f, 0.0f, 0.0f};
 static int32_t last_counts[4] = {0, 0, 0, 0};
@@ -26,6 +24,8 @@ static float ticks_to_mm(int32_t ticks) {
 }
 
 /* =============== PUBLIC API =============== */
+namespace Odometry {
+
 void init() {
     reset();
 }

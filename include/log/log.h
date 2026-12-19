@@ -43,7 +43,11 @@ void setAllChannels(bool on);
 
 void dump();
 void dumpShort();
+#if LOG_ENABLED
 void write(Lvl l, Ch c, const char* fmt, ...);
+#else
+inline void write(Lvl, Ch, const char*, ...) {}
+#endif
 
 } // namespace Log
 

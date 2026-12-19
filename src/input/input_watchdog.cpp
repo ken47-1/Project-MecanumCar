@@ -26,7 +26,7 @@ void InputWatchdog::feed(uint32_t now) {
     _last_seen = now;
     _armed = true;
     
-    // Feed results in immediate clearing of input loss flag
+    /* Feed results in immediate clearing of input loss flag */
     SafetyManager::set_input_loss(false);
 }
 

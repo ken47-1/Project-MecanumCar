@@ -34,8 +34,6 @@
 /* ============ CORE ============ */
 #include <Arduino.h>
 
-namespace AutonomousController {
-
 /* =============== INTERNAL TYPES =============== */
 /* ============ ENUMS ============ */
 enum class AutoState : uint8_t {
@@ -145,6 +143,8 @@ static int32_t pick_best_spin_ticks(const SweepResult& r, float& dir_out, uint16
 }
 
 /* =============== PUBLIC API =============== */
+namespace AutonomousController {
+
 /* ============ LIFECYCLE ============ */
 void reset() {
     state = AutoState::MOVING;
@@ -206,7 +206,7 @@ void update(InputWatchdog& watchdog, uint32_t now) {
                     if (stuck_retries >= STUCK_MAX_RETRIES) {
                         enter(AutoState::STUCK, now);
                     } else {
-                        // No forward path: check if rear escape is possible
+                        /* No forward path: check if rear escape is possible */
                         #if ENABLE_ULTRASONIC_REAR
                             if (Ultrasonic::get_rear_distance_raw_cm() > REAR_STOP_EXIT_CM) {
                                 enter(AutoState::BACKING_UP, now);
@@ -214,7 +214,7 @@ void update(InputWatchdog& watchdog, uint32_t now) {
                                 enter(AutoState::STUCK, now);
                             }
                         #else
-                            enter(AutoState::STUCK);
+                            enter(AutoState::STUCK, now);
                         #endif
                     }
                 }
@@ -244,7 +244,7 @@ void update(InputWatchdog& watchdog, uint32_t now) {
                 MotorControl::immediate_brake(now);
                 enter(AutoState::MOVING, now);
             } else {
-                // Spin at a capped speed to reduce kinetic energy
+                /* Spin at a capped speed to reduce kinetic energy */
                 constexpr float spin_speed = (float)AUTO_SPIN_SPEED / 1000.0f;
                 spin_direct(spin_direction, spin_speed, now);
             }

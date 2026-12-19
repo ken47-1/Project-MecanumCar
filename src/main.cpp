@@ -44,8 +44,8 @@
 static MotorHardware motor_hw;
 static InputWatchdog input_watchdog(INPUT_WATCHDOG_TIMEOUT_MS);
 
-/* =============== LIFECYCLE =============== */
-/* ============ SETUP ============ */
+/* =============== PUBLIC API =============== */
+/* ============ LIFECYCLE ============ */
 void setup() {
     /* --- Time --- */
     const uint32_t now = millis();
@@ -76,7 +76,7 @@ void setup() {
     input_watchdog.feed(now);   // Prevent false INPUT_LOSS at startup
 }
 
-/* ============ LOOP ============ */
+/* ============ begin / update ============ */
 void loop() {
     /* --- Time --- */
     const uint32_t now = millis();
@@ -89,7 +89,7 @@ void loop() {
 
     /* --- Speed feedback keepalive --- */
     BluetoothSpeedAuthority::feedback_tick(now);
-    
+
     /* --- HC-05 Connection Status (if enabled) --- */
     #if ENABLE_HC05_STATE_PIN
         if (!Comms::is_connected()) {
@@ -100,10 +100,10 @@ void loop() {
     #endif
 
     /* --- Obstacle Detection & Safety --- */
-    // Read ultrasonic sensors, apply hysteresis, update proximity flags
+    /* Read ultrasonic sensors, apply hysteresis, update proximity flags */
     ObstacleDetection::update(now);
 
-    // Aggregate all fault states (E-STOP, INPUT_LOSS, CONNECTION_LOSS)
+    /* Aggregate all fault states (E-STOP, INPUT_LOSS, CONNECTION_LOSS) */
     SafetyManager::update(now);
 
     /* --- Battery Monitoring --- */

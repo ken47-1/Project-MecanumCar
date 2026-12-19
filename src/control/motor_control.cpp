@@ -28,8 +28,6 @@
 /* ============ CORE ============ */
 #include <Arduino.h>
 
-namespace MotorControl {
-
 /* =============== INTERNAL STATE =============== */
 /* ========= MOTOR HANDLES ========= */
 static Adafruit_DCMotor* motor_fl = nullptr;
@@ -40,11 +38,13 @@ static Adafruit_DCMotor* motor_rr = nullptr;
 /* ========= STOP STATE ========= */
 static bool motors_stopped = true;
 
+static uint32_t last_speed_print = 0;
+
 /* =============== INTERNAL HELPERS =============== */
 static inline uint16_t float_to_pwm(float v) {
     v = constrain(v, -1.0f, 1.0f);
 
-    // +0.5f = round-to-nearest instead of truncation
+    /* +0.5f = round-to-nearest instead of truncation */
     return (uint16_t)(fabsf(v) * PWM_MAX + 0.5f);
 }
 
@@ -77,6 +77,8 @@ static inline int8_t sign_i8(float v) {
 }
 
 /* =============== PUBLIC API =============== */
+namespace MotorControl {
+
 void init(MotorHardware& hw, uint32_t now) {
     if (!hw.ready()) {
         SystemFault::trigger(SystemFaultReason::INTERNAL_ERROR, now);
@@ -131,14 +133,14 @@ void apply_command(const MotionCommand& cmd, uint32_t now) {
         return;
 
         case StopMode::NONE:
-        // Passthrough
+        /* Passthrough */
         break;
     }
 
     DirectionalScan::update(cmd, now);
 
     /* --- SAFETY POLICY --- */
-    // All safety checks, obstacle avoidance, and authority scaling in one place
+    /* All safety checks, obstacle avoidance, and authority scaling in one place */
     MotionCommand safe_cmd = MotionPolicy::apply_safety(cmd);
 
     /* --- MECANUM MIX --- */
@@ -172,7 +174,7 @@ void apply_command_instant(const MotionCommand& cmd, uint32_t now) {
         return;
 
         case StopMode::NONE:
-        // Passthrough
+        /* Passthrough */
         break;
     }
 
@@ -196,7 +198,7 @@ void apply_command_instant(const MotionCommand& cmd, uint32_t now) {
     MotorRamp::snap_to_target(now);
 
     #if ENABLE_ENCODERS
-        // Set directions immediately so PID knows which way the wheels are turning
+        /* Set directions immediately so PID knows which way the wheels are turning */
         Encoder::set_direction(0, sign_i8(fl));
         Encoder::set_direction(1, sign_i8(fr));
         Encoder::set_direction(2, sign_i8(rl));
@@ -224,7 +226,7 @@ void update(uint32_t now) {
     MotorSet cur = MotorRamp::current();
     MotorSet tgt = MotorRamp::target();
 
-    // HARD STOP on emergency or input loss
+    /* HARD STOP on emergency or input loss */
     SafetyState safety = SafetyManager::get_state();
     if (safety == SAFETY_EMERGENCY_STOP ||
         safety == SAFETY_INPUT_LOSS ||
@@ -261,7 +263,6 @@ void update(uint32_t now) {
     #endif
 
     #if ENABLE_ENCODERS
-        static uint32_t last_speed_print = 0;
         if (now - last_speed_print >= 200) {
             last_speed_print = now;
             LOG_D(Log::Ch::CH_PID, "FL=%d FR=%d RL=%d RR=%d",

@@ -19,8 +19,6 @@
 #include <stdio.h>
 #endif
 
-namespace Log {
-
 /* =============== INTERNAL STATE =============== */
 /* ============ STATIC VARS ============ */
 static uint8_t levelMask_   = 0;
@@ -39,34 +37,36 @@ static const uint32_t rate_ms_[4] = {
 /* ============ LOGIC ============ */
 #if LOG_ENABLED
 
-static const char lvl_char(Lvl l) {
+static const char lvl_char(Log::Lvl l) {
     switch (l) {
-        case Lvl::D: return 'D';
-        case Lvl::I: return 'I';
-        case Lvl::W: return 'W';
-        case Lvl::E: return 'E';
-        default:     return '?';
+        case Log::Lvl::D: return 'D';
+        case Log::Lvl::I: return 'I';
+        case Log::Lvl::W: return 'W';
+        case Log::Lvl::E: return 'E';
+        default:          return '?';
     }
 }
 
 /* 4 chars, space-padded */
-static const char* tag_of(Ch c) {
+static const char* tag_of(Log::Ch c) {
     switch (c) {
-        case Ch::CH_COM: return "COM ";
-        case Ch::CH_INP: return "INP ";
-        case Ch::CH_MOT: return "MOT ";
-        case Ch::CH_RMP: return "RMP ";
-        case Ch::CH_PID: return "PID ";
-        case Ch::CH_SNR: return "SNR ";
-        case Ch::CH_SAF: return "SAF ";
-        case Ch::CH_WDG: return "WDG ";
-        default:         return "??? ";
+        case Log::Ch::CH_COM: return "COM ";
+        case Log::Ch::CH_INP: return "INP ";
+        case Log::Ch::CH_MOT: return "MOT ";
+        case Log::Ch::CH_RMP: return "RMP ";
+        case Log::Ch::CH_PID: return "PID ";
+        case Log::Ch::CH_SNR: return "SNR ";
+        case Log::Ch::CH_SAF: return "SAF ";
+        case Log::Ch::CH_WDG: return "WDG ";
+        default:              return "??? ";
     }
 }
 
 #endif
 
 /* =============== PUBLIC API =============== */
+namespace Log {
+
 void init() {
     /* I, W, E on. D off. All channels on. */
     levelMask_   = (1u << (uint8_t)Lvl::I)

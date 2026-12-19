@@ -11,13 +11,13 @@
 enum class SystemFaultReason {
     NONE,
 
-    // Hardware failures (fatal)
+    /* Hardware failures (fatal) */
     SHIELD_NOT_FOUND,
     INTERNAL_ERROR,
     BATTERY_CRITICAL,
     SENSOR_FAIL,
     
-    // User/command issues
+    /* User/command issues */
     ESTOP
 };
 

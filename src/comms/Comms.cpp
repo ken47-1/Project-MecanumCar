@@ -6,6 +6,7 @@
 /* ============ CONFIG ============ */
 #include "config/Config_Select.h"
 #include "config/HardwareConfig_Select.h"
+#include "config/LogConfig_Select.h"
 
 /* ============ PROJECT ============ */
 

@@ -29,8 +29,6 @@
 #include <Arduino.h>
 #include <stdint.h>
 
-namespace BluetoothSystemCommands {
-
 /* =============== INTERNAL STATE =============== */
 /* ============ STATIC VARS ============ */
 static bool awaiting_log_cmd              = false;
@@ -44,6 +42,8 @@ static void toggle_ch(Log::Ch c) {
 }
 
 /* =============== PUBLIC API =============== */
+namespace BluetoothSystemCommands {
+
 /* ============ STATE ============ */
 bool arc_turn_speed_dependent() {
     return arc_turn_speed_dependent_flag;

@@ -55,12 +55,12 @@ static void update_zone(
         in_zone = true;
         last_clear_ms = 0;  // reset clear timer
     } else if (should_exit && in_zone) {
-        // Start/update clear timer
+        /* Start/update clear timer */
         if (last_clear_ms == 0) {
             last_clear_ms = now;
         }
         
-        // Hold for OA_CLEAR_HOLD_MS before clearing
+        /* Hold for OA_CLEAR_HOLD_MS before clearing */
         if (now - last_clear_ms >= OA_CLEAR_HOLD_MS) {
             in_zone = false;
         }

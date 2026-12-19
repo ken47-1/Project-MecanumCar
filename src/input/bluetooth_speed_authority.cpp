@@ -16,8 +16,6 @@
 /* ============ CORE ============ */
 #include <Arduino.h>
 
-namespace BluetoothSpeedAuthority {
-
 /* =============== INTERNAL STATE =============== */
 static uint16_t speed_user = constrain(SPEED_USER_DEFAULT, SPEED_USER_MIN, SPEED_USER_MAX);
 static uint16_t speed_step = SPEED_STEP_NORMAL;
@@ -42,6 +40,8 @@ static void send_speed_feedback() {
 }
 
 /* =============== PUBLIC API =============== */
+namespace BluetoothSpeedAuthority {
+
 bool handle_char(char c, uint32_t now) {
     if (c == '%') {
         awaiting_speed_cmd = true;
@@ -83,7 +83,7 @@ bool handle_char(char c, uint32_t now) {
     return true;
 }
 
-// Normalized authority [0.0 – 1.0]
+/* Normalized authority [0.0 – 1.0] */
 float get_speed_scale() {
     return (float)speed_user / (float)SPEED_USER_MAX;
 }

@@ -42,7 +42,7 @@ static bool last_estop = false;
 /* =============== INTERNAL HELPERS =============== */
 /* ============ STATE RESOLUTION ============ */
 static SafetyState compute_state() {
-    if (SystemFault::active())   return SAFETY_EMERGENCY_STOP;
+    if (SystemFault::active())  return SAFETY_EMERGENCY_STOP;
     if (connection_loss_active) return SAFETY_CONNECTION_LOSS;
     if (input_loss_active)      return SAFETY_INPUT_LOSS;
     return SAFETY_CLEAR;
@@ -68,7 +68,7 @@ void init(uint32_t now) {
     last_decay_ms = now;
     input_loss_active = false;
     connection_loss_active = false;
-    min_voltage_seen = 10.0f;
+    min_voltage_seen = BATTERY_VOLTAGE_MAX;
     last_warning_ms = 0;
     last_critical_ms = 0;
     current_state = compute_state();
@@ -82,7 +82,7 @@ void update(uint32_t now) {
     #if ENABLE_BATTERY_MONITOR
         float v = BatteryVoltage::get_voltage();
         
-        // Recover upward at BATTERY_MIN_DECAY_RATE (V/s).
+        /* Recover upward at BATTERY_MIN_DECAY_RATE (V/s). */
         float dt = (now - last_decay_ms) / 1000.0f;
         last_decay_ms = now;
         
@@ -91,7 +91,7 @@ void update(uint32_t now) {
         if (min_voltage_seen > BATTERY_VOLTAGE_MAX) min_voltage_seen = BATTERY_VOLTAGE_MAX;
         
         if (min_voltage_seen < BATTERY_CRITICAL_VOLTAGE && !estop_active) {
-            // SystemFault::trigger will print the banner and halt motors
+            /* SystemFault::trigger will print the banner and halt motors */
             SystemFault::trigger(SystemFaultReason::BATTERY_CRITICAL, now);
         }
         else if (v < BATTERY_CRITICAL_VOLTAGE + BATTERY_CRITICAL_BUFFER) {

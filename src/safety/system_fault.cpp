@@ -28,13 +28,13 @@ static SystemFaultReason fault_reason = SystemFaultReason::NONE;
 /* ============ STRINGS ============ */
 static const char* fault_to_string(SystemFaultReason r) {
     switch (r) {
-        // Hardware failures (fatal)
+        /* Hardware failures (fatal) */
         case SystemFaultReason::SHIELD_NOT_FOUND: return "SHIELD NOT FOUND";
         case SystemFaultReason::INTERNAL_ERROR:   return "INTERNAL ERROR";
         case SystemFaultReason::BATTERY_CRITICAL: return "BATTERY CRITICAL";
         case SystemFaultReason::SENSOR_FAIL:      return "SENSOR FAILED";
 
-        // User/command issues
+        /* User/command issues */
         case SystemFaultReason::ESTOP:            return "E-STOP";
         default:                                  return "UNKNOWN";
     }

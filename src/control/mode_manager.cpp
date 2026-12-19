@@ -21,13 +21,13 @@
 /* ============ CORE ============ */
 #include <Arduino.h>
 
-namespace ModeManager {
-
 /* =============== INTERNAL STATE =============== */
 /* ============ STATIC VARS ============ */
 static DriveMode current_mode = DriveMode::MANUAL;
 
 /* =============== PUBLIC API =============== */
+namespace ModeManager {
+
 /* ============ LIFECYCLE ============ */
 void init() {
     current_mode = DriveMode::MANUAL;

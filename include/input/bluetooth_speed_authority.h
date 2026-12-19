@@ -24,7 +24,7 @@ namespace BluetoothSpeedAuthority {
 namespace BluetoothSpeedAuthority {
     inline bool  handle_char(char, uint32_t) { return false; }
     inline float get_speed_scale() { return 1.0f; }
-    void         feedback_tick(uint32_t) {}
+    inline void  feedback_tick(uint32_t) {}
 }
 
 #endif // ENABLE_INPUT_SPEED_AUTHORITY

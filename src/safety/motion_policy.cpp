@@ -28,8 +28,6 @@
 /* ============ CORE ============ */
 #include <Arduino.h>
 
-namespace MotionPolicy {
-
 /* =============== INTERNAL HELPERS =============== */
 /* ============ AUTHORITY SCALING ============ */
 static float compute_authority_scale(const MotionCommand& cmd) {
@@ -106,6 +104,8 @@ static float compute_authority_scale(const MotionCommand& cmd) {
 }
 
 /* =============== PUBLIC API =============== */
+namespace MotionPolicy {
+
 MotionCommand apply_safety(MotionCommand cmd) {
     
     /* --- HARD STOPS --- */
@@ -122,7 +122,7 @@ MotionCommand apply_safety(MotionCommand cmd) {
         Proximity front = ObstacleDetection::get_front();
         Proximity rear  = ObstacleDetection::get_rear();
 
-        // Both sensors in stop zone → stop
+        /* Both sensors in stop zone → stop */
         if (front.in_stop_zone && rear.in_stop_zone) {
             return {0.0f, 0.0f, 0.0f, StopMode::SHORT_BRAKE};
         }
@@ -183,7 +183,7 @@ MotionCommand apply_safety(MotionCommand cmd) {
             }
         }
 
-        // Rear stop zone: block reverse, allow strafe/rotate
+        /* Rear stop zone: block reverse, allow strafe/rotate */
         #if ENABLE_ULTRASONIC_REAR
             if (rear.in_stop_zone) {
                 if (cmd.forward < 0.0f) {
