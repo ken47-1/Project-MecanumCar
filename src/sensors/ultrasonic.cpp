@@ -146,6 +146,8 @@ void scan_set_direction(ScanDir dir) {
     }
 
     active_scan_dir = dir;
+    front_filtered_cm = 0.0f;
+    front_ema_initialized = false;
 
     #if ENABLE_SERVO
         if (servo_ready) {

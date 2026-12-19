@@ -12,6 +12,7 @@
 #include "log/log.h"
 
 /* ========= CONTROL ========= */
+#include "control/motion_command.h"
 #include "control/mode_manager.h"
 
 /* ========= SAFETY ========= */
@@ -21,6 +22,9 @@
 /* ========= INPUT ========= */
 #include "input/bluetooth_speed_authority.h"
 
+/* ========= SENSORS ========= */
+#include "sensors/directional_scan.h"
+
 /* ============ CORE ============ */
 #include <Arduino.h>
 
@@ -28,8 +32,9 @@ namespace MotionPolicy {
 
 /* =============== INTERNAL HELPERS =============== */
 /* ============ AUTHORITY SCALING ============ */
-static float compute_authority_scale() {
+static float compute_authority_scale(const MotionCommand& cmd) {
     SafetyState safety = SafetyManager::get_state();
+
     if (safety == SAFETY_EMERGENCY_STOP ||
         safety == SAFETY_INPUT_LOSS ||
         safety == SAFETY_CONNECTION_LOSS) {
@@ -37,28 +42,63 @@ static float compute_authority_scale() {
     }
 
     /* --- Autonomous: user slider does not apply --- */
-    if (ModeManager::is_autonomous()) {
-        Proximity front = ObstacleDetection::get_front();
-        Proximity rear  = ObstacleDetection::get_rear();
+    float speed_scale = ModeManager::is_autonomous()
+        ? 1.0f
+        : BluetoothSpeedAuthority::get_speed_scale();
 
-        bool any_slow = front.in_slow_zone || rear.in_slow_zone;
-        return any_slow ? OA_SOFT_AUTHORITY : 1.0f;
-    }
+    constexpr float SPEED_AUTHORITY_THRESHOLD =
+        SPEED_AUTHORITY_THRESHOLD_USER / 1000.0f;
 
-    /* --- Manual: user slider scales authority --- */
-    float speed_scale = BluetoothSpeedAuthority::get_speed_scale();
-
-    constexpr float SPEED_AUTHORITY_THRESHOLD = SPEED_AUTHORITY_THRESHOLD_USER / 1000.0f;
-    if (speed_scale <= SPEED_AUTHORITY_THRESHOLD) {
+    if (!ModeManager::is_autonomous() &&
+        speed_scale <= SPEED_AUTHORITY_THRESHOLD) {
         return speed_scale;
     }
 
     Proximity front = ObstacleDetection::get_front();
     Proximity rear  = ObstacleDetection::get_rear();
-        
-    bool any_slow = front.in_slow_zone || rear.in_slow_zone;
-        
-    if (any_slow) {
+
+    bool front_slow = front.in_slow_zone;
+    bool rear_slow  = rear.in_slow_zone;
+
+    /* --- Directional front slow zone --- */
+    if (front_slow) {
+        ScanDir dir = DirectionalScan::current_scan_dir();
+
+        if (DirectionalScan::is_sweeping()) {
+            front_slow = cmd.forward > 0.0f;
+        } else {
+            switch (dir) {
+                case ScanDir::FRONT:
+                    front_slow = cmd.forward > 0.0f;
+                    break;
+
+                case ScanDir::FRONT_LEFT:
+                    front_slow = cmd.forward > 0.0f ||
+                                 cmd.strafe < 0.0f;
+                    break;
+
+                case ScanDir::FRONT_RIGHT:
+                    front_slow = cmd.forward > 0.0f ||
+                                 cmd.strafe > 0.0f;
+                    break;
+
+                case ScanDir::LEFT:
+                    front_slow = cmd.strafe < 0.0f;
+                    break;
+
+                case ScanDir::RIGHT:
+                    front_slow = cmd.strafe > 0.0f;
+                    break;
+
+                case ScanDir::NONE:
+                default:
+                    front_slow = cmd.forward > 0.0f;
+                    break;
+            }
+        }
+    }
+
+    if (front_slow || rear_slow) {
         speed_scale *= OA_SOFT_AUTHORITY;
     }
 
@@ -87,10 +127,59 @@ MotionCommand apply_safety(MotionCommand cmd) {
             return {0.0f, 0.0f, 0.0f, StopMode::SHORT_BRAKE};
         }
 
-        // Front stop zone: block forward, allow strafe/rotate
+        /* --- Front stop zone: directional veto --- */
         if (front.in_stop_zone) {
-            if (cmd.forward > 0.0f) {
-                cmd.forward = 0.0f;
+            ScanDir dir = DirectionalScan::current_scan_dir();
+
+            if (DirectionalScan::is_sweeping()) {
+                if (cmd.forward > 0.0f) {
+                    cmd.forward = 0.0f;
+                }
+            } else {
+                switch (dir) {
+                    case ScanDir::FRONT:
+                        if (cmd.forward > 0.0f) {
+                            cmd.forward = 0.0f;
+                        }
+                        break;
+
+                    case ScanDir::FRONT_LEFT:
+                        if (cmd.forward > 0.0f) {
+                            cmd.forward = 0.0f;
+                        }
+                        if (cmd.strafe < 0.0f) {
+                            cmd.strafe = 0.0f;
+                        }
+                        break;
+
+                    case ScanDir::FRONT_RIGHT:
+                        if (cmd.forward > 0.0f) {
+                            cmd.forward = 0.0f;
+                        }
+                        if (cmd.strafe > 0.0f) {
+                            cmd.strafe = 0.0f;
+                        }
+                        break;
+
+                    case ScanDir::LEFT:
+                        if (cmd.strafe < 0.0f) {
+                            cmd.strafe = 0.0f;
+                        }
+                        break;
+
+                    case ScanDir::RIGHT:
+                        if (cmd.strafe > 0.0f) {
+                            cmd.strafe = 0.0f;
+                        }
+                        break;
+
+                    case ScanDir::NONE:
+                    default:
+                        if (cmd.forward > 0.0f) {
+                            cmd.forward = 0.0f;
+                        }
+                        break;
+                }
             }
         }
 
@@ -105,7 +194,7 @@ MotionCommand apply_safety(MotionCommand cmd) {
     #endif // ENABLE_OBSTACLE_AVOIDANCE
 
     /* --- AUTHORITY SCALING --- */
-    float scale = compute_authority_scale();
+    float scale = compute_authority_scale(cmd);
     cmd.forward *= scale;
     cmd.strafe  *= scale;
     cmd.rotate  *= scale;

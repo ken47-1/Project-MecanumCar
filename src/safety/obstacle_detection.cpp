@@ -110,9 +110,8 @@ void update(uint32_t now) {
     rear_cache.in_slow_zone = rear_in_slow;
     rear_cache.in_stop_zone = rear_in_stop;
 
-    /* --- Front Sensor: Only When Servo Is At FRONT And Not Sweeping --- */
-    bool front_poll_ok = !sweep_active
-                      && (Ultrasonic::scan_get_direction() == ScanDir::FRONT);
+    /* --- Front Sensor: Only when servo is Settled --- */
+    bool front_poll_ok = !sweep_active && DirectionalScan::is_settled(now);
 
     if (front_poll_ok) {
         uint16_t front_raw = Ultrasonic::get_front_distance_raw_cm();
@@ -128,9 +127,7 @@ void update(uint32_t now) {
         front_cache.in_slow_zone = front_in_slow;
         front_cache.in_stop_zone = front_in_stop;
     } else {
-        /* Servo off-axis. Front zone flags are stale. */
-        front_in_slow = false;
-        front_in_stop = false;
+        /* Servo unsettled: invalidate published zone flags. */
         front_cache.in_slow_zone = false;
         front_cache.in_stop_zone = false;
     }

@@ -22,6 +22,7 @@
 #include "safety/motion_policy.h"
 
 /* ========= SENSORS ========= */
+#include "sensors/directional_scan.h"
 #include "sensors/encoder.h"
 
 /* ============ CORE ============ */
@@ -134,6 +135,8 @@ void apply_command(const MotionCommand& cmd, uint32_t now) {
         break;
     }
 
+    DirectionalScan::update(cmd, now);
+
     /* --- SAFETY POLICY --- */
     // All safety checks, obstacle avoidance, and authority scaling in one place
     MotionCommand safe_cmd = MotionPolicy::apply_safety(cmd);
@@ -172,6 +175,8 @@ void apply_command_instant(const MotionCommand& cmd, uint32_t now) {
         // Passthrough
         break;
     }
+
+    DirectionalScan::update(cmd, now);
 
     /* --- SAFETY POLICY --- */
     MotionCommand safe_cmd = MotionPolicy::apply_safety(cmd);
