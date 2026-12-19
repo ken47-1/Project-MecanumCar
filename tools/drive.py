@@ -16,7 +16,8 @@ Fixes:
 Usage:
     python drive.py COM5
     python drive.py COM5 --baud 9600
-    python drive.py COM5 --quiet
+    python drive.py COM5 --log-file session.log
+    python drive.py COM5 --quiet --log-file session.log   (--quiet needs --log-file)
     python drive.py COM5 --no-timestamps
 
 Keys (hold for continuous motion, combine freely):
@@ -59,6 +60,7 @@ import ctypes
 import sys
 import time
 import threading
+from datetime import datetime
 
 import serial
 
@@ -69,7 +71,7 @@ if WINDOWS:
     # Enable ANSI escape sequences in Windows terminal
     kernel32 = ctypes.windll.kernel32
     kernel32.SetConsoleMode(kernel32.GetStdHandle(-11), 7)
-    
+
     VK = {
         'W': 0x57, 'A': 0x41, 'S': 0x53, 'D': 0x44,
         'Q': 0x51, 'E': 0x45, 'Z': 0x5A, 'C': 0x43,
@@ -93,7 +95,7 @@ else:
 LOG_KEYS = {
     'C': 'GC', 'I': 'GI', 'M': 'GM', 'R': 'GR',
     'P': 'GP', 'S': 'GS', 'F': 'GF', 'W': 'GW',
-    'G': 'GG', 'ONE': 'GLD', 'TWO': 'GLI', 
+    'G': 'GG', 'ONE': 'GLD', 'TWO': 'GLI',
     'THREE': 'GLW', 'FOUR': 'GLE',
 }
 
@@ -126,6 +128,7 @@ EDGE_ONLY = set(ONESHOTS.keys())
 
 TX_INTERVAL_MS = 50
 KEY_POLL_MS = 20
+READ_IDLE_SLEEP = 0.01
 
 CONTROLS_TEXT = """\
 ================================================================================
@@ -137,8 +140,9 @@ CONTROLS_TEXT = """\
 ================================================================================
 """
 
+
 class Driver:
-    def __init__(self, port, baud, quiet, timestamps):
+    def __init__(self, port, baud, quiet, timestamps, log_file=None):
         self.quiet = quiet
         self.timestamps = timestamps
         self.lock = threading.Lock()
@@ -146,17 +150,34 @@ class Driver:
         self.pending_oneshots = []
         self.stop = False
         self._tx_thread = None
+        self._reader_thread = None
 
         # Terminal layout — validate console before touching the serial port
+        self._is_console = self._stdout_is_console()
         self.scroll_start = 8
-        self.scroll_end = self._visible_rows() - 1
+        self.scroll_end = (self._visible_rows() - 1) if self._is_console else 24
 
         self.ser = serial.Serial(port, baud, timeout=0, write_timeout=0.1)
+
+        # Open log file if requested (append mode); close serial on failure
+        self.log_fh = None
+        if log_file:
+            try:
+                self.log_fh = open(log_file, 'a', encoding='utf-8')
+            except OSError:
+                self.ser.close()
+                raise
 
     def _pressed(self, name):
         if not WINDOWS:
             return False
         return ctypes.windll.user32.GetAsyncKeyState(VK[name]) & 0x8000 != 0
+
+    def _stdout_is_console(self):
+        """True if stdout is a real console (not a pipe or file redirect)."""
+        handle = ctypes.windll.kernel32.GetStdHandle(-11)
+        mode = ctypes.c_uint32()
+        return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
 
     def _visible_rows(self):
         """Return the number of visible rows in the console window."""
@@ -193,22 +214,24 @@ class Driver:
             time.sleep(0.01)
 
     def _setup_terminal(self):
-        if WINDOWS:
-            # Clear screen, move to home
-            sys.stdout.write("\033[2J\033[H")
-            # Print controls
-            print(CONTROLS_TEXT)
-            # Set scroll region for telemetry
-            sys.stdout.write(f"\033[{self.scroll_start};{self.scroll_end}r")
-            sys.stdout.write(f"\033[{self.scroll_start};1H")
-            sys.stdout.flush()
+        if not (WINDOWS and self._is_console):
+            return
+        # Clear screen, move to home
+        sys.stdout.write("\033[2J\033[H")
+        # Print controls
+        print(CONTROLS_TEXT)
+        # Set scroll region for telemetry
+        sys.stdout.write(f"\033[{self.scroll_start};{self.scroll_end}r")
+        sys.stdout.write(f"\033[{self.scroll_start};1H")
+        sys.stdout.flush()
 
     def _restore_terminal(self):
-        if WINDOWS:
-            # Reset scroll region and move cursor to bottom
-            sys.stdout.write("\033[r")
-            sys.stdout.write(f"\033[{self._visible_rows()};1H\n")
-            sys.stdout.flush()
+        if not (WINDOWS and self._is_console):
+            return
+        # Reset scroll region and move cursor to bottom
+        sys.stdout.write("\033[r")
+        sys.stdout.write(f"\033[{self._visible_rows()};1H\n")
+        sys.stdout.flush()
 
     def _keyboard_poll(self):
         prev = {k: False for k in VK}
@@ -220,7 +243,7 @@ class Driver:
             shift = self._pressed('SHIFT')
 
             if shift:
-                keys = 'X'
+                keys = 'B'
             elif self._pressed('B'):
                 keys = 'B'
             elif self._pressed('SPACE'):
@@ -248,13 +271,14 @@ class Driver:
                         self.pending_oneshots.append(('cmd', cmd))
                 prev[pkey] = now
 
-            if not shift:
-                for name in EDGE_ONLY:
-                    now = self._pressed(name)
-                    if now and not prev.get(name, False):
-                        with self.lock:
-                            self.pending_oneshots.append(('cmd', ONESHOTS[name]))
-                    prev[name] = now
+            # Edge-only keys: prev updates unconditionally so a key held across
+            # a SHIFT release does not re-fire on release.
+            for name in EDGE_ONLY:
+                now = self._pressed(name)
+                if not shift and now and not prev.get(name, False):
+                    with self.lock:
+                        self.pending_oneshots.append(('cmd', ONESHOTS[name]))
+                prev[name] = now
 
             now = self._pressed('ESC')
             if now and not prev.get('ESC', False):
@@ -280,13 +304,12 @@ class Driver:
                 else:
                     payload += cmd.encode('ascii')
 
-            if payload:
-                try:
-                    self.ser.write(payload)
-                except serial.SerialException as e:
-                    print(f"Serial error: {e}", file=sys.stderr, flush=True)
-                    self.stop = True
-                    return
+            try:
+                self.ser.write(payload)
+            except serial.SerialException as e:
+                print(f"Serial error (write): {e}", file=sys.stderr, flush=True)
+                self.stop = True
+                return
 
             if self.stop:
                 return
@@ -298,33 +321,48 @@ class Driver:
         while not self.stop:
             try:
                 chunk = self.ser.read(64)
-            except serial.SerialException:
+            except serial.SerialException as e:
+                print(f"Serial error (read): {e}", file=sys.stderr, flush=True)
+                self.stop = True
                 return
             if not chunk:
+                # timeout=0 makes read() non-blocking; without this sleep the
+                # loop spins at 100% CPU when no telemetry is arriving.
+                time.sleep(READ_IDLE_SLEEP)
                 continue
             buf += chunk
             while b'\n' in buf:
                 line, buf = buf.split(b'\n', 1)
                 text = line.decode('ascii', errors='ignore').strip()
-                if not text or self.quiet:
+                if not text:
                     continue
 
                 if self.timestamps:
-                    now = time.time()
-                    stamp = time.strftime('%H:%M:%S', time.localtime(now))
-                    ms = int((now % 1) * 1000)
-                    print(f"[{stamp}.{ms:03d}] {text}", flush=True)
+                    now = datetime.now()
+                    line_out = f"[{now.strftime('%H:%M:%S')}.{now.microsecond // 1000:03d}] {text}"
                 else:
-                    print(text, flush=True)
+                    line_out = text
+
+                # Always write to file (even when --quiet); console only if not quiet
+                fh = self.log_fh
+                if fh is not None:
+                    try:
+                        fh.write(line_out + '\n')
+                        fh.flush()
+                    except ValueError:
+                        pass
+                if not self.quiet:
+                    print(line_out, flush=True)
 
     def run(self):
         self._setup_terminal()
-        
+
         self._tx_thread = threading.Thread(target=self._tx_loop, daemon=True)
+        self._reader_thread = threading.Thread(target=self._reader, daemon=True)
         threads = [
             threading.Thread(target=self._drain_stdin, daemon=True),
             self._tx_thread,
-            threading.Thread(target=self._reader, daemon=True),
+            self._reader_thread,
             threading.Thread(target=self._keyboard_poll, daemon=True),
         ]
         for t in threads:
@@ -340,44 +378,72 @@ class Driver:
 
     def _shutdown(self):
         self.stop = True
+        # Join reader before closing log so no line hits a closed handle
+        if self._reader_thread is not None:
+            self._reader_thread.join(timeout=0.5)
+        # Null before close so a late-waking reader sees None instead of a
+        # closed handle
+        fh = self.log_fh
+        self.log_fh = None
+        if fh is not None:
+            try:
+                fh.close()
+            except Exception:
+                pass
         if self._tx_thread is not None:
             self._tx_thread.join(timeout=1.0)
-        self._restore_terminal()
+        # _restore_terminal calls _visible_rows which can raise on a dead
+        # console; don't let that skip the serial close.
         try:
-            for _ in range(3):
-                self.ser.write(b'X')
-                time.sleep(0.03)
-            self.ser.close()
+            self._restore_terminal()
         except Exception:
             pass
-        print("Closed.")
+        try:
+            for _ in range(10):
+                self.ser.write(b'B')
+                time.sleep(0.03)
+        except Exception:
+            pass
+        finally:
+            try:
+                self.ser.close()
+            except Exception:
+                pass
+            print("Closed.")
+
 
 def main():
     ap = argparse.ArgumentParser(description="Keyboard driver for MecanumCar")
     ap.add_argument('port', help='Serial port (e.g. COM5)')
     ap.add_argument('--baud', type=int, default=9600)
     ap.add_argument('--quiet', action='store_true',
-                    help='Suppress incoming telemetry')
-    ap.add_argument('--timestamps', dest='timestamps',
-                    action='store_true', default=True,
-                    help='Prefix telemetry lines with a timestamp (default: on)')
+                    help='Suppress incoming telemetry on console (still written to --log-file)')
     ap.add_argument('--no-timestamps', dest='timestamps',
-                    action='store_false',
+                    action='store_false', default=True,
                     help='Disable timestamps on telemetry lines')
+    ap.add_argument('--log-file', metavar='PATH',
+                    help='Append incoming telemetry to this file (created if missing)')
     args = ap.parse_args()
+
+    if args.quiet and not args.log_file:
+        ap.error("--quiet without --log-file discards all telemetry")
 
     if not WINDOWS:
         print("This script uses Windows GetAsyncKeyState.", file=sys.stderr)
         sys.exit(1)
 
     try:
-        drv = Driver(args.port, args.baud, args.quiet, args.timestamps)
+        drv = Driver(args.port, args.baud, args.quiet, args.timestamps,
+                     log_file=args.log_file)
     except serial.SerialException as e:
         print(f"Could not open {args.port}: {e}", file=sys.stderr)
+        sys.exit(1)
+    except OSError as e:
+        print(f"Could not initialize: {e}", file=sys.stderr)
         sys.exit(1)
 
     drv.run()
 
+
 if __name__ == '__main__':
     main()
-    
